@@ -10,6 +10,7 @@ import {
 import {
   BSC_TOKENS_DATA,
   E2E_REPLAY_RUN,
+  LIVE_CHAIN56_DEPLOYMENT,
   LIVE_CHAIN97_DEPLOYMENT,
   PIPELINE_STAGES,
 } from "../data/protocol-data.ts";
@@ -182,48 +183,70 @@ export function renderDemoView(
       <section class="card" id="live-contracts-card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Live BSC Testnet Deployment (Chain 97 · Sourcify Exact Match)</h2>
-            <p class="card-desc">All three Quietmark contracts are deployed live on BNB Smart Chain Testnet (Chain 97), source-verified on Sourcify, and wired to the official ERC-8004 v2.0.0 registries.</p>
+            <h2 class="card-title">Live BSC Mainnet Deployment (Chain 56 · 3/3 Sourcify Exact Match)</h2>
+            <p class="card-desc">All three Quietmark contracts are deployed live on BNB Smart Chain Mainnet (Chain 56), source-verified on Sourcify, and wired to the official ERC-8004 v2.0.0 registries with real NEAR Intel TDX signing.</p>
           </div>
-          <span class="pill pill--teal"><span class="dot"></span>3/3 Live &amp; Sourcify Verified</span>
+          <span class="pill pill--teal"><span class="dot"></span>3/3 Mainnet &amp; Sourcify Match</span>
         </div>
 
         <div class="kv-grid" style="margin-bottom:12px;">
-          ${LIVE_CHAIN97_DEPLOYMENT.contracts
+          ${LIVE_CHAIN56_DEPLOYMENT.contracts
             .map(
               (c) => `
             <div class="kv-item" style="border-color:var(--border-teal);">
               <div class="kv-k">${esc(c.id)} · ${esc(c.name)} — ${esc(c.role)}</div>
               <div class="kv-v" style="word-break:break-all;">
-                <a href="${LIVE_CHAIN97_DEPLOYMENT.explorerBase}/address/${esc(c.address)}" target="_blank" rel="noopener noreferrer">${esc(c.address)}</a>
+                <a href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/address/${esc(c.address)}" target="_blank" rel="noopener noreferrer">${esc(c.address)}</a>
               </div>
               <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;font-size:0.76rem;color:var(--ink-muted);">
-                <a href="${LIVE_CHAIN97_DEPLOYMENT.explorerBase}/tx/${esc(c.deployTx)}" target="_blank" rel="noopener noreferrer">Deploy Tx ↗</a>
+                <a href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/tx/${esc(c.deployTx)}" target="_blank" rel="noopener noreferrer">Deploy Tx ↗</a>
                 ·
-                <a href="${LIVE_CHAIN97_DEPLOYMENT.sourcifyBase}/${esc(c.address)}" target="_blank" rel="noopener noreferrer">Sourcify Match #${esc(c.sourcifyMatchId)} ↗</a>
-                · Block ${c.blockNumber.toLocaleString()} · ${c.gasUsed.toLocaleString()} gas
+                <a href="${LIVE_CHAIN56_DEPLOYMENT.sourcifyBase}/${esc(c.address)}" target="_blank" rel="noopener noreferrer">${esc(c.sourcifyStatus)} ↗</a>
               </div>
             </div>`,
             )
             .join("")}
         </div>
 
-        <div class="kv-grid">
-          <div class="kv-item">
-            <div class="kv-k">Live C1.submitHead (17,076 → ${LIVE_CHAIN97_DEPLOYMENT.liveSubmitHead.toSize.toLocaleString()} Leaves · Anchoring Live Receipt Leaf #${LIVE_CHAIN97_DEPLOYMENT.liveSubmitHead.verifiedLiveReceiptLeaf.toLocaleString()})</div>
+        <div class="kv-grid" style="margin-bottom:12px;">
+          <div class="kv-item" style="border-color:var(--border-teal);">
+            <div class="kv-k">Live Mainnet C3.submit() + Official ERC-8004 Mirror (Leaf #${LIVE_CHAIN56_DEPLOYMENT.liveE2E.leafIndex.toLocaleString()})</div>
             <div class="kv-v" style="word-break:break-all;">
-              <a href="${LIVE_CHAIN97_DEPLOYMENT.explorerBase}/tx/${esc(LIVE_CHAIN97_DEPLOYMENT.liveSubmitHead.txHash)}" target="_blank" rel="noopener noreferrer">${esc(LIVE_CHAIN97_DEPLOYMENT.liveSubmitHead.txHash)}</a>
-              · ${LIVE_CHAIN97_DEPLOYMENT.liveSubmitHead.gasUsed.toLocaleString()} gas · ${LIVE_CHAIN97_DEPLOYMENT.liveSubmitHead.consistencyProofHashes}-hash RFC 6962 proof · <code>verifyInclusion(1, 17202) = true</code>
+              <a href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/tx/${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.submitTx)}" target="_blank" rel="noopener noreferrer">${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.submitTx)}</a>
+              · Block ${LIVE_CHAIN56_DEPLOYMENT.liveE2E.submitBlock.toLocaleString()} · ${LIVE_CHAIN56_DEPLOYMENT.liveE2E.submitGasUsed.toLocaleString()} gas · Payer #${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payerAgentId)} → Payee #${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payeeAgentId)} (${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.tierTag)}, ${LIVE_CHAIN56_DEPLOYMENT.liveE2E.rating}/100, <code>mirrored=true</code>)
             </div>
           </div>
           <div class="kv-item">
-            <div class="kv-k">Official Chain-97 ERC-8004 v2.0.0 Registries (Wired to Live C3)</div>
+            <div class="kv-k">Official Mainnet ERC-8004 v2.0.0 Registries (Wired to Live C3)</div>
             <div class="kv-v" style="word-break:break-all;">
-              Identity: <a href="${LIVE_CHAIN97_DEPLOYMENT.explorerBase}/address/${esc(LIVE_CHAIN97_DEPLOYMENT.officialErc8004.identity)}" target="_blank" rel="noopener noreferrer">${esc(LIVE_CHAIN97_DEPLOYMENT.officialErc8004.identity)}</a>
-              · Reputation: <a href="${LIVE_CHAIN97_DEPLOYMENT.explorerBase}/address/${esc(LIVE_CHAIN97_DEPLOYMENT.officialErc8004.reputation)}" target="_blank" rel="noopener noreferrer">${esc(LIVE_CHAIN97_DEPLOYMENT.officialErc8004.reputation)}</a>
+              Identity: <a href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/address/${esc(LIVE_CHAIN56_DEPLOYMENT.officialErc8004.identity)}" target="_blank" rel="noopener noreferrer">${esc(LIVE_CHAIN56_DEPLOYMENT.officialErc8004.identity)}</a>
+              · Reputation: <a href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/address/${esc(LIVE_CHAIN56_DEPLOYMENT.officialErc8004.reputation)}" target="_blank" rel="noopener noreferrer">${esc(LIVE_CHAIN56_DEPLOYMENT.officialErc8004.reputation)}</a>
             </div>
           </div>
         </div>
+
+        <details class="audit-drawer">
+          <summary>
+            <span>Historical BSC Testnet (Chain 97) Deployment &amp; Leaf #17,202 Proof</span>
+            <span class="pill pill--ice">3/3 Sourcify · Archived</span>
+          </summary>
+          <div class="drawer-body">
+            <div class="kv-grid">
+              ${LIVE_CHAIN97_DEPLOYMENT.contracts
+                .map(
+                  (c) => `
+                <div class="kv-item">
+                  <div class="kv-k">${esc(c.id)} · ${esc(c.name)} (Chain 97)</div>
+                  <div class="kv-v" style="word-break:break-all;">
+                    <a href="${LIVE_CHAIN97_DEPLOYMENT.explorerBase}/address/${esc(c.address)}" target="_blank" rel="noopener noreferrer">${esc(c.address)}</a>
+                    · <a href="${LIVE_CHAIN97_DEPLOYMENT.sourcifyBase}/${esc(c.address)}" target="_blank" rel="noopener noreferrer">Sourcify #${esc(c.sourcifyMatchId)} ↗</a>
+                  </div>
+                </div>`,
+                )
+                .join("")}
+            </div>
+          </div>
+        </details>
       </section>
 
       <section class="card" id="demo-pipeline-host"></section>

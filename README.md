@@ -1,13 +1,37 @@
 # Quietmark
 
-**Payment-backed reputation for ERC-8004 agents on BNB Chain, settled privately via NEAR Intents Confidential Balances and verified with Noir UltraHonk zero-knowledge proofs.**
+**Payment-backed reputation for ERC-8004 agents on BNB Chain, settled privately via NEAR Intents Confidential Balances (with native Intel TDX EIP-712 signing) and verified with Noir UltraHonk zero-knowledge proofs.**
 
 - **Track & Nomination:** BNB Chain Privacy Hackathon — NEAR Intents (Confidential Intents), category *Confidential Agents*
-- **Live Web Console & Explorer:** [https://quietmark.sidecoo.com](https://quietmark.sidecoo.com)
-- **Public Repository:** [https://github.com/boowenchen/quietmark](https://github.com/boowenchen/quietmark)
-- **Demo Video (1:53):** [https://youtu.be/KIcGVDwCXew](https://youtu.be/KIcGVDwCXew) *(synthesized English voiceover)*
+- **Live Web Console & Verifier:** [https://quietmark.sidecoo.com](https://quietmark.sidecoo.com) · **Standalone Offline Verifier:** [https://quietmark.sidecoo.com/verify.html](https://quietmark.sidecoo.com/verify.html)
+- **Public Repository:** [https://github.com/sidecoo/quietmark](https://github.com/sidecoo/quietmark)
+- **BSC Mainnet End-to-End Rating Tx:** [`0x76bfa242…7e9c`](https://bscscan.com/tx/0x76bfa242f20f3fee432f2ce774341143f4bfbdf924aefd575b8d752b3aec7e9c) *(Chain 56, Block `140,276,756`, `mirrored = true` into official ERC-8004 `ReputationRegistry`)*
+- **Demo Video:** [https://youtu.be/KIcGVDwCXew](https://youtu.be/KIcGVDwCXew) *(synthesized English voiceover)*
 - **License:** MIT ([`LICENSE`](LICENSE))
-- **Environment Labels:** **live** (production NEAR Intents transparency log & `/tee/*`), **testnet** (BSC Chain 97 official ERC-8004 registries), **simulated** (byte-identical mock log in local E2E & CI), **self-operated** (head relayer & static web console).
+- **Environment Labels:** **live mainnet** (BSC Chain 56 contracts 3/3 Sourcify Exact Match, official ERC-8004 v2.0.0 mirror, production NEAR Intents Confidential Balances & Intel TDX `/tee/*`), **testnet** (archived Chain 97 deployment & leaf `#17,202` proof), **simulated** (byte-identical mock log in local E2E & CI), **self-operated** (head relayer & static web console).
+
+---
+
+## Verify in 60 Seconds
+
+Auditors and judges can independently verify Quietmark's live BSC Mainnet transaction, tamper resistance, and local E2E pipeline without trusting any backend or static screenshot:
+
+```sh
+# 1. Decode live BSC Mainnet tx 0x76bfa242... directly from RPC, verify Witness Ed25519 + RFC 6962
+#    inclusion (leaf #17,394) + NEAR TEE EIP-712 signers + live C2 HonkVerifier.verify() + official
+#    Mainnet ERC-8004 mirror + live NEAR Intel TDX enclave with TLS SPKI check (zero npm install needed):
+node dist/quietmark-verify.mjs --live
+
+# 2. Or inspect completely offline in any browser (zero external CDN, embedded Chain-56 bundle + Tamper lab):
+#    Open apps/web/public/verify.html locally (or https://quietmark.sidecoo.com/verify.html)
+
+# 3. Reproduce the full local Chain-97 Anvil fork E2E pipeline (29.6 s):
+npm install
+node scripts/e2e-local.mjs
+```
+
+Expected output of `node dist/quietmark-verify.mjs --live`:
+- **OVERALL: PASS** — Witness Ed25519 `VALID`, RFC 6962 Inclusion (`leaf #17,394`) `VALID`, Recomputed `R` & NEAR TEE EIP-712 Signers (`#425330` & `#425331`) `VALID`, Live BSC Mainnet `C1` + `C2 HonkVerifier.verify()` + `C3` + Official ERC-8004 `getSummary = [1, 95, 0]` `VERIFIED_LIVE`, Live NEAR Intel TDX `CLI 6/7` (`7/7` requires external `dstack-verifier` Intel PCK check).
 
 ---
 
@@ -17,9 +41,11 @@
 
 1. **Autonomous commercial agents on BSC / ERC-8004** selling inference, data feeds, research, or tool execution behind HTTP 402 who need verifiable payment-backed reputation without publishing exact invoice prices, client lists, or weekly revenue.
 2. **Agent routers, marketplaces, and orchestrators** that weight counterparty trust by verified payment tiers (`T0–T4`) and distinct payers rather than sybil-prone unbacked reviews.
-3. **Enterprise and treasury agent operators** integrating confidential settlement rails (NEAR Intents Confidential Balances) with public BNB Chain identity and reputation registries.
+3. **Enterprise and treasury agent operators** integrating confidential settlement rails (NEAR Intents Confidential Balances + Intel TDX key custody) with public BNB Chain identity and reputation registries.
 
-*Honest economic scope:* Each on-chain rating currently consumes ~1.40M–1.51M gas on BSC plus 2.7–2.9 s native proving (19.7 s via `bb.js` WASM). That cost fits commercial jobs (`T1`–`T4`, `$1`–`$1,000+`) or periodic reputation checkpoints rather than rating every `$0.01` (`T0`) micro-call individually.
+*Ecosystem context:* Quietmark is built by the `sidecoo` team (`sidecoo.ai`), an early BNB Chain agent identity ecosystem participant recognized among [@BinanceWallet](https://x.com/BinanceWallet/status/2031297954614116634) Agent ID Pioneer accounts based on on-chain interactions — directly experiencing the structural leakage of public ERC-8004 agent wallets on BSC.
+
+*Honest economic scope:* Each on-chain rating currently consumes ~1.40M–1.56M gas on BSC plus 2.7–2.9 s native proving (19.7 s via `bb.js` WASM). That cost fits commercial jobs (`T1`–`T4`, `$1`–`$1,000+`) or periodic reputation checkpoints rather than rating every `$0.01` (`T0`) micro-call individually.
 
 ### Quantified On-Chain Leakage Baseline
 
@@ -38,31 +64,33 @@ When autonomous agents pay directly from their identity wallets on public chains
 
 ## 2. Chains & Contract Addresses
 
-### BSC Testnet (Chain ID `97`)
+### BSC Mainnet (Chain ID `56`) — Live Production End-to-End
 
 | Contract | Role | Address | Explorer | Source Verification / Status |
 |---|---|---|---|---|
-| Official ERC-8004 `IdentityRegistry` | External canonical agent identity NFT registry | `0x8004A818BFB912233c491871b3d84c89A494BD9e` | [BscScan Testnet](https://testnet.bscscan.com/address/0x8004A818BFB912233c491871b3d84c89A494BD9e) | Live & verified (official ERC-8004 v2.0.0) |
-| Official ERC-8004 `ReputationRegistry` | External canonical agent reputation registry (mirrored by C3) | `0x8004B663056A597Dffe9eCcC1965A193B7388713` | [BscScan Testnet](https://testnet.bscscan.com/address/0x8004B663056A597Dffe9eCcC1965A193B7388713) | Live & verified (official ERC-8004 v2.0.0) |
-| `C1 WitnessedLogClient` | Strict Ed25519 + RFC 6962 light client tracking NEAR Intents log | `0x991f9bb0CD8136f4681cee4f3344D032Af49cDee` | [BscScan Testnet](https://testnet.bscscan.com/address/0x991f9bb0CD8136f4681cee4f3344D032Af49cDee) · [Deploy Tx](https://testnet.bscscan.com/tx/0x72f347574e7c2e6081536089cae3e219cd0bc31ddfd822357473f20ec024062d) | **Live & Sourcify Exact Match** ([Sourcify](https://sourcify.dev/#/lookup/0x991f9bb0CD8136f4681cee4f3344D032Af49cDee), match `62525800`); head #1 advanced live `17,076 → 17,224` ([`submitHead` Tx](https://testnet.bscscan.com/tx/0x9e2d9c82bab55eb6470978f0e36e65c230410efea7d271fa193ca00285871c61), `404,136` gas) |
-| `C2 HonkVerifier` | Single-contract `bb 6.0.0 --optimized` UltraHonk ZK verifier | `0x8fEBeAB13E3B26b70cD12CbB59bcD29D6648Be5a` | [BscScan Testnet](https://testnet.bscscan.com/address/0x8fEBeAB13E3B26b70cD12CbB59bcD29D6648Be5a) · [Deploy Tx](https://testnet.bscscan.com/tx/0x676bb8e92d3c328acb092274c477deb6a6f2cd3ac0a6858cfe12ef7b82ed257d) | **Live & Sourcify Exact Match** ([Sourcify](https://sourcify.dev/#/lookup/0x8fEBeAB13E3B26b70cD12CbB59bcD29D6648Be5a), match `62525802`); `17,108 B` runtime bytecode; `745,973` verify gas |
-| `C3 QuietmarkRatings` | Invoice keys, log-clock revocation, ZK verify, permissionless `retryMirror` | `0x16d5d261e5A3901f0A58479497eE2380536712dF` | [BscScan Testnet](https://testnet.bscscan.com/address/0x16d5d261e5A3901f0A58479497eE2380536712dF) · [Deploy Tx](https://testnet.bscscan.com/tx/0x702cf1d2f1140bbad14988d9e59f1cf9f2bb733b03a8ce77cff75f4b6858a6f3) | **Live & Sourcify Exact Match** ([Sourcify](https://sourcify.dev/#/lookup/0x16d5d261e5A3901f0A58479497eE2380536712dF), match `62525805`); wired live to official Chain-97 ERC-8004 |
+| Official ERC-8004 `IdentityRegistry` | External canonical agent identity NFT registry | `0x8004A169FB4a3325136eb29fA0ceB6D2e539a432` | [BscScan](https://bscscan.com/address/0x8004A169FB4a3325136eb29fA0ceB6D2e539a432) | Live & verified (official ERC-8004 v2.0.0); registered `#425330` & `#425331` |
+| Official ERC-8004 `ReputationRegistry` | External canonical agent reputation registry (mirrored by C3) | `0x8004BAa17C55a88189AE136b182e5fdA19dE9b63` | [BscScan](https://bscscan.com/address/0x8004BAa17C55a88189AE136b182e5fdA19dE9b63) | Live & verified (official ERC-8004 v2.0.0); `getSummary(425331, [C3], "quietmark-paid", "T1") = [1, 95, 0]` |
+| `C1 WitnessedLogClient` | Strict Ed25519 + RFC 6962 light client tracking NEAR Intents log | `0xC435985a254B6B8cB1925780416302bcBA151EA6` | [BscScan](https://bscscan.com/address/0xC435985a254B6B8cB1925780416302bcBA151EA6) · [Deploy Tx](https://bscscan.com/tx/0x94f309b6869eb3546c540e4ccdda4d717b5fc5644eb9ce6f7e16f9c78dcacf14) | **Live & Sourcify Exact Match** ([Sourcify](https://sourcify.dev/#/lookup/0xC435985a254B6B8cB1925780416302bcBA151EA6)); head #1 advanced live `17,360 → 17,405` ([`submitHead` Tx](https://bscscan.com/tx/0x67ed8d850c764b251ce57f963c71801a820ad92fbf8a2ed19254de9a5c0a0843), `400,550` gas) |
+| `C2 HonkVerifier` | Single-contract `bb 6.0.0 --optimized` UltraHonk ZK verifier | `0xaaaDDdbAFE81CF2A7f2e3D69710a2D5EA6c1539a` | [BscScan](https://bscscan.com/address/0xaaaDDdbAFE81CF2A7f2e3D69710a2D5EA6c1539a) · [Deploy Tx](https://bscscan.com/tx/0x7924f73a30181ce7d3beb9a36a0bab6caeb53996e37aed2b89aa46a1d4535350) | **Live & Sourcify Exact Match** ([Sourcify](https://sourcify.dev/#/lookup/0xaaaDDdbAFE81CF2A7f2e3D69710a2D5EA6c1539a)); `17,108 B` runtime bytecode; `745,973` verify gas |
+| `C3 QuietmarkRatings` | Invoice keys, log-clock revocation, ZK verify, permissionless `retryMirror` | `0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2` | [BscScan](https://bscscan.com/address/0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2) · [Deploy Tx](https://bscscan.com/tx/0x0a2eca4cc45b0e462c4a9a7e72dc20860d37ed33b1d8f52bde7498fd9a1c51d3) | **Live & Sourcify Exact Match** ([Sourcify](https://sourcify.dev/#/lookup/0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2)); live [`submit()` Tx](https://bscscan.com/tx/0x76bfa242f20f3fee432f2ce774341143f4bfbdf924aefd575b8d752b3aec7e9c) (`1,556,618` gas, `mirrored = true`) |
 
-*Live on-chain verification highlight (Chain 97):* `WitnessedLogClient` deployed at verified checkpoint `17,076` (block `149,224,317`, `3,028,514` gas) and advanced live to head #1 (`size = 17,224`, root `0x19cb8a6a…df27`, block `149,224,563`, `404,136` gas) using a live Ed25519 witness signature and 10-hash RFC 6962 consistency proof fetched from `api.agentsonintents.com/log` C2SP tiles. Live `C1.verifyInclusion(head=1, leaf=17202, entry=0x60fa1ab6…74b0, 10-hash path)` returns `true` on Chain 97, cryptographically anchoring our live confidential transfer receipt (leaf `17,202`) on BSC Testnet.
+*Live BSC Mainnet E2E highlight ([`reports/E/mainnet-chain56-e2e.md`](reports/E/mainnet-chain56-e2e.md)):* Both `Invoice` (Payee `#425331`, TEE EVM `0x93cb…215a`) and `PaidRating` (Payer `#425330`, TEE EVM `0x489e…e681`) EIP-712 signatures were generated inside NEAR Intents Intel TDX enclaves (`native/evm/sign-typed-data`). A real production `1.50 USDT` NEAR confidential transfer landed at transparency log **`leaf #17,394`**, proved locally with Noir UltraHonk (`9,536 B`), anchored via `C1.submitHead(17,360 → 17,405)`, and submitted via `C3.submit()` (`0x76bfa242…7e9c`, Block `140,276,756`, `1,556,618` gas), mirroring `95/100 (T1)` into official Mainnet ERC-8004 `ReputationRegistry`. *Disclosure: Rating #0 is a self-funded demonstration rating deployed for protocol verification; contracts are not externally audited.*
 
-### BSC Mainnet (Chain ID `56`)
+### BSC Testnet (Chain ID `97`) — Historical Circuit-Compatibility Verification
 
-| Contract | Role | Address | Explorer | Status |
+| Contract | Role | Address | Explorer | Source Verification / Status |
 |---|---|---|---|---|
-| Official ERC-8004 `IdentityRegistry` | External mainnet identity registry (measured in `LEAK-STATS.md`) | `0x8004A169FB4a3325136eb29fA0ceB6D2e539a432` | [BscScan](https://bscscan.com/address/0x8004A169FB4a3325136eb29fA0ceB6D2e539a432) | Live & verified (external) |
-| Official ERC-8004 `ReputationRegistry` | External mainnet reputation registry | `0x8004BAa17C55a88189AE136b182e5fdA19dE9b63` | [BscScan](https://bscscan.com/address/0x8004BAa17C55a88189AE136b182e5fdA19dE9b63) | Live & verified (external) |
-| Quietmark (`C1`, `C2`, `C3`) | Not deployed on mainnet | — | — | **Testnet prototype only; not externally audited** |
+| Official ERC-8004 `IdentityRegistry` | External testnet identity registry | `0x8004A818BFB912233c491871b3d84c89A494BD9e` | [BscScan Testnet](https://testnet.bscscan.com/address/0x8004A818BFB912233c491871b3d84c89A494BD9e) | Live & verified (official ERC-8004 v2.0.0) |
+| Official ERC-8004 `ReputationRegistry` | External testnet reputation registry | `0x8004B663056A597Dffe9eCcC1965A193B7388713` | [BscScan Testnet](https://testnet.bscscan.com/address/0x8004B663056A597Dffe9eCcC1965A193B7388713) | Live & verified (official ERC-8004 v2.0.0) |
+| `C1 WitnessedLogClient` | Testnet light client (head #1 `17,076 → 17,224`, anchoring `leaf #17,202`) | `0x991f9bb0CD8136f4681cee4f3344D032Af49cDee` | [BscScan Testnet](https://testnet.bscscan.com/address/0x991f9bb0CD8136f4681cee4f3344D032Af49cDee) · [`submitHead` Tx](https://testnet.bscscan.com/tx/0x9e2d9c82bab55eb6470978f0e36e65c230410efea7d271fa193ca00285871c61) | Sourcify Exact Match (`62525800`); historical circuit-compatibility proof (`leaf #17,202`, `verifyInclusion = true`) |
+| `C2 HonkVerifier` | Testnet UltraHonk verifier | `0x8fEBeAB13E3B26b70cD12CbB59bcD29D6648Be5a` | [BscScan Testnet](https://testnet.bscscan.com/address/0x8fEBeAB13E3B26b70cD12CbB59bcD29D6648Be5a) | Sourcify Exact Match (`62525802`) |
+| `C3 QuietmarkRatings` | Testnet ratings contract | `0x16d5d261e5A3901f0A58479497eE2380536712dF` | [BscScan Testnet](https://testnet.bscscan.com/address/0x16d5d261e5A3901f0A58479497eE2380536712dF) | Sourcify Exact Match (`62525805`) |
 
 ---
 
 ## 3. What Stays Private vs. What Remains Public
 
-Full 14-row actor matrix: [`THREAT-MODEL.md`](THREAT-MODEL.md) §1 · [`visibility.json`](visibility.json) · interactive matrix on [quietmark.sidecoo.com](https://quietmark.sidecoo.com).
+Full 14-row actor matrix: [`THREAT-MODEL.md`](THREAT-MODEL.md) §1 · [`visibility.json`](visibility.json) · interactive "Competitor View" & matrix on [quietmark.sidecoo.com](https://quietmark.sidecoo.com).
 
 ### What Stays Hidden from the Public
 
@@ -74,7 +102,7 @@ Full 14-row actor matrix: [`THREAT-MODEL.md`](THREAT-MODEL.md) §1 · [`visibili
 ### What Remains Public (Disclosed Explicitly)
 
 - **On BSC for every submitted rating (calldata, events, or derivable):** payer `agentId` (`a`), payee `agentId` (`b`), `jobId`, `tier` and `minTier`, `rating`, signature `deadline`, `entry`, `leafIndex` and Merkle path, `headIndex`, `Cp`, `Cprice`, `nullifier`, recovered invoice-key and rating-signer EVM addresses, relaying gas-payer address, and block timestamp — plus every head stored in `C1` and every `addInvoiceKey` / `revokeInvoiceKey` call.
-- **Settlement order & coarse timing:** `leafIndex` is public in v1, revealing log ordering and timing bounded by observed head intervals.
+- **Settlement order & coarse timing:** `leafIndex` is public in v1/v2, revealing log ordering and timing bounded by observed head intervals.
 - **Deposits, withdrawals, and NEAR wallet policy:** 1Click public-chain transfers and status endpoints link deposit addresses/txs to credited accounts; NEAR `agent_create` links owner to agent wallet on NEAR.
 - **Operator access control:** NEAR Intents confidentiality is **access control** (Agent API TEE, OutLayer custody, Defuse, FAR validators, and 1Click solvers), **not end-to-end encryption**.
 
@@ -83,40 +111,41 @@ Full 14-row actor matrix: [`THREAT-MODEL.md`](THREAT-MODEL.md) §1 · [`visibili
 ## 4. Architecture & Component Status
 
 ```text
-   Payee B (ERC-8004 #b)                         Payer A (ERC-8004 #a)
-   ─────────────────────                         ─────────────────────
-   1. addInvoiceKey(b, K_inv) on C3
-   2. HTTP 402 EIP-712 Invoice(Cp, Cprice, minTier) ───────▶ 3. NEAR Intents Confidential Transfer
-                                                                (reference = sha256:R)
-                                                                        │
-                                                                        ▼
-   NEAR Intents Transparency Log (live: 17,076 leaves)          Private Receipt
-   • Witness Ed25519 head + C2SP tlog-tiles                     (opening + terms)
-   • TEE Notary C2SP cosig + Intel TDX v4 birth quote                   │
-              │                                                         ▼
-              │  C5 Relayer (off-chain TDX + cosig check)       4. C2 Noir UltraHonk Prover
-              ▼                                                    (177,292 gates, 9,536 B proof)
-   C1 WitnessedLogClient (BSC Testnet) ◀────────────────────────────────┤
-   • Strict Ed25519 + RFC 6962 consistency                              ▼
-   • Permanent freeze on reportEquivocation                     5. C3 QuietmarkRatings.submit()
-                                                                   • Inclusion + Proof + Log-Clock
-                                                                   • Single-use nullifier & jobId
-                                                                   • Gas-capped 350k mirror + retryMirror()
-                                                                     ──▶ Official ERC-8004 ReputationRegistry
+   Payee B (ERC-8004 #425331)                    Payer A (ERC-8004 #425330)
+   ──────────────────────────                    ──────────────────────────
+   1. addInvoiceKey(b, TEE_B) on C3              1b. approve(TEE_A, a) on ERC-8004
+   2. NEAR TEE EIP-712 Invoice(Cp, Cprice) ────▶ 3. NEAR Intents Confidential Transfer
+                                                    (reference = sha256:R -> leaf #17,394)
+                                                            │
+                                                            ▼
+   NEAR Intents Transparency Log (live)             Private Receipt (off-chain only)
+   • Witness Ed25519 head + C2SP tlog-tiles         (opening + terms + salts)
+   • TEE Notary C2SP cosig + Intel TDX v4 quote             │
+              │                                             ▼
+              │  C5 Relayer / Permissionless        4. C2 Noir UltraHonk Prover
+              ▼  C1.submitHead()                       (177,292 gates, 9,536 B proof)
+   C1 WitnessedLogClient (BSC Mainnet) ◀────────────────────┤
+   • Strict Ed25519 + RFC 6962 consistency                  ▼
+   • Permanent freeze on reportEquivocation         5. NEAR TEE EIP-712 PaidRating
+                                                       -> C3 QuietmarkRatings.submit()
+                                                       • Inclusion + Proof + Log-Clock
+                                                       • Single-use nullifier & jobId
+                                                       • Gas-capped 350k mirror + retryMirror()
+                                                         ──▶ Official ERC-8004 ReputationRegistry
 ```
 
-### Simulated / Testnet / Self-Operated Component Disclosure
+### Live Mainnet / Testnet / Simulated / Self-Operated Disclosure
 
 | ID | Component | Location | Environment Label & Disclosure |
 |---|---|---|---|
-| **C1** | `WitnessedLogClient` (Ed25519 + RFC 6962 light client) | `contracts/src/WitnessedLogClient.sol` | **live testnet (`0x991f…cDee`)** — Sourcify exact match; tracks **live** NEAR Intents transparency log (`17,076 → 17,224` advanced live on Chain 97; `verifyInclusion` confirmed `true` for live receipt leaf `17,202`) |
-| **C2** | Noir UltraHonk Receipt Circuit & `--optimized` Verifier | `circuits/receipt/`, `contracts/src/verifier/HonkVerifier.sol` | **live testnet (`0x8fEB…Be5a`) & live-verified local prover** — Sourcify exact match; real `nargo 1.0.0` + `bb 6.0.0` proofs (`745,973` verify gas); verified byte-for-byte against a live production NEAR Intents confidential transfer receipt (`api.agentsonintents.com/log` leaf `17,202`, `9,536 B` UltraHonk proof verified `true`, closing `QM-RT-11`) |
-| **C3** | `QuietmarkRatings` (invoice keys, log-clock, `retryMirror`) | `contracts/src/QuietmarkRatings.sol` | **live testnet (`0x16d5…12dF`)** — Sourcify exact match; wired live to official Chain-97 ERC-8004 v2.0.0 (`IdentityRegistry` + `ReputationRegistry`) |
-| **C4** | `@quietmark/sdk` & `@quietmark/prover` (`qm-prove`) | `packages/sdk/`, `packages/prover/` | **local library / CLI** — differential-tested against official `@near-intents-agent-api/sdk@0.9.8` |
+| **C1** | `WitnessedLogClient` (Ed25519 + RFC 6962 light client) | `contracts/src/WitnessedLogClient.sol` | **live mainnet (`0xC435…1EA6`)** & archived testnet (`0x991f…cDee`) — 3/3 Sourcify Exact Match; live head `#1` (`17,360 → 17,405`) anchors real confidential receipt `leaf #17,394` on BSC Mainnet |
+| **C2** | Noir UltraHonk Receipt Circuit & `--optimized` Verifier | `circuits/receipt/`, `contracts/src/verifier/HonkVerifier.sol` | **live mainnet (`0xaaaD…539a`)** & local prover — Sourcify Exact Match; `9,536 B` UltraHonk proof verified live on BSC Mainnet inside `C3.submit()` (`0x76bfa242…7e9c`) |
+| **C3** | `QuietmarkRatings` (invoice keys, log-clock, `retryMirror`) | `contracts/src/QuietmarkRatings.sol` | **live mainnet (`0x71BA…68e2`)** — Sourcify Exact Match; wired live to official Chain-56 ERC-8004 v2.0.0 (`IdentityRegistry` + `ReputationRegistry`) with `mirrored = true` |
+| **C4** | `@quietmark/sdk`, `@quietmark/prover`, `@quietmark/verify-core` | `packages/sdk/`, `packages/prover/`, `packages/verify-core/` | **local libraries & single-file CLI (`dist/quietmark-verify.mjs`)** — shared zero-dependency verifier core powering both CLI (`--live`) and browser verification |
 | **C5** | Head Relayer, TDX Notary Verifier & Explorer API | `services/relayer/` | **self-operated** — Docker (`128m` cap); supports `live` mode (fail-closed PCCS via `dstack-verifier`) and **simulated** `fixture` mode (default in `docker-compose.yml`) |
 | **C7** | Byte-Identical Mock Transparency Log | `packages/mocklog/` | **simulated** — deterministic stand-in for local E2E & CI (`534/534` valid accepted & `5,371/5,371` tampers rejected by official SDK `0.9.8`) |
-| **C8** | Static Web Audit Console & Explorer | `apps/web/` | **self-operated** — deployed at `https://quietmark.sidecoo.com`; E2E stage view replays **simulated** local chain-97 fork data unless connected to a live relayer URL |
-| **Live Captures** | Public NEAR Intents log, `/tee/notary`, `/tee/info`, `/v1/tokens` | `fixtures/live/`, `fixtures/sol/live/`, `services/relayer/fixtures/` | **live** — 17,024 leaves recomputed to signed root, 17,076 consistency/inclusion proofs, Intel TDX v4 birth quote, 46 BSC tokens |
+| **C8** | Static Web Audit Console & Standalone Offline Verifier | `apps/web/`, `apps/web/public/verify.html` | **self-operated** — zero external CDN; reads BSC Mainnet RPC directly on load (honestly degrades to `SNAPSHOT · 2026-12-19` if offline) and includes embedded Chain-56 offline verifier (`verify.html`) |
+| **Live Captures** | Public NEAR Intents log, `/tee/*`, Chain-56 proof bundle | `fixtures/live/`, `fixtures/sol/live/`, `services/relayer/fixtures/` | **live** — 17,024 full-leaf recomputation, 17,076 consistency/inclusion, live Chain-56 bundle (`leaf #17,394`), Intel TDX v4 quote, 46 BSC tokens |
 
 ---
 
@@ -124,14 +153,13 @@ Full 14-row actor matrix: [`THREAT-MODEL.md`](THREAT-MODEL.md) §1 · [`visibili
 
 Detailed analysis in [`THREAT-MODEL.md`](THREAT-MODEL.md) §§3, 6, 7 and [`docs/REDTEAM-REPORT.md`](docs/REDTEAM-REPORT.md):
 
-- **Live confidential transfer receipt verification (`QM-RT-11` CLOSED):** Executed a real funded confidential BSC USDT transfer (`1.50 USDT`) through production `api.agentsonintents.com` (`correlation_id: op_zAiwPkF2…_40`, `intent_hash: EB5Bw18C…kb3`, transparency log `leaf_index: 17,202`, `receipt_sha256: 0xb216dbef…072d`), confirmed exact byte-for-byte sorted-JSON `terms` canonicalization, and generated + verified a real `9,536 B` EVM UltraHonk proof (`6.66s` prove / `2.53s` verify, `tier: T1`) with zero circuit modifications. Principal was subsequently recovered back to BSC (`0xf2783d87…6fb267f`). *Voluntary audit disclosure:* `correlation_id` and `intent_hash` are voluntarily disclosed **only** for this self-funded hackathon verification receipt so judges can audit transparency log leaf `#17,202`; in production, users keep receipts (`correlation_id`, `intent_hash`, `opening`, `terms`) strictly private off-chain and reveal only the ZK `nullifier` and commitments on BSC. Raw receipt stays local off-repo.
-- **On-chain trust boundary:** `C1` enforces the pinned witness Ed25519 key (`598165a1…1101`) and RFC 6962 consistency on chain (matching the official SDK's `verifyReceipt`). TEE Notary cosignatures and Intel TDX quotes are verified off-chain by `services/relayer` (requiring `dstack-verifier` in live mode) rather than on chain.
+- **Honest Intel TDX attestation scope (`Browser 5/7 · CLI 6/7 · dstack-verifier 7/7`):** The NEAR `/tee/attestation` TDX quote binds `log_key || notary_key` inside the enclave, whereas `C1` pins the independent witness key (`598165a1…1101`), which is referenced inside `app_compose` (verified against `compose_hash`). Browsers cannot inspect peer TLS SPKI certificates (Check #6 passes in `dist/quietmark-verify.mjs --live`), and full Intel PCK root CA + TCB collateral verification (Check #7) requires external `dstack-verifier` + Intel PCCS (supported in `services/relayer`).
 - **Confidentiality model:** NEAR Intents confidential balances rely on operator access control (FAR / Defuse / 1Click solvers), not end-to-end encryption.
 - **Relay lag & stale-checkpoint window (`QM-RT-05`):** Witness checkpoints carry no timestamp; during a prolonged relayer outage (`> 10 min`), a censoring payee could submit a stale head to lock an earlier `cutoffSize`. Mitigated by redundant `< 2 min` relayers, lag alerts, and permissionless `submitHead` so any payer can advance C1 before the grace window closes.
-- **Self-dealing & Sybil abuse:** Ratings cost transfer fees plus BSC gas, not the tier face value; a payee can recycle funds across colluding agents. Quietmark enforces `a != b`, distinct ERC-8004 owners, single-use `nullifier`/`jobId`, and exposes distinct-payer counts so downstream consumers weight by independent payers.
+- **Self-dealing & Sybil abuse:** Ratings cost transfer fees plus BSC gas, not the tier face value; a payee can recycle funds across colluding agents. Quietmark enforces `a != b`, distinct ERC-8004 owners, single-use `nullifier`/`jobId`, and exposes distinct-payer counts so downstream consumers weight by independent payers. Rating `#0` on BSC Mainnet (`#425330 → #425331`) is explicitly disclosed as a self-funded demonstration rating.
 - **Per-deployment key hygiene (`QM-RT-09`):** `Invoice` signatures omit `verifyingContract` for portability; migrating to a future C3 deployment requires registering a fresh invoice key and filtering ERC-8004 `getSummary` by the canonical C3 address.
 - **Not externally audited:** Security review to date consists of automated static analysis, mutation testing, differential fuzzing, and an internal blind adversarial review (`docs/REDTEAM-REPORT.md`).
-- **Next milestones:** (1) Register two live BSC Testnet ERC-8004 agents and broadcast a live end-to-end `QuietmarkRatings.submit()` transaction mirroring into live Chain-97 ERC-8004; (2) Independent external security audit and optional on-chain TDX quote verification before any BSC Mainnet deployment.
+- **Next milestones:** Independent third-party smart-contract & circuit security audit, optional on-chain Intel TDX quote verification, and recursive batch proving to amortize verification gas across micro-payments (`T0`).
 
 ---
 
@@ -141,26 +169,27 @@ All numbers below match raw command logs committed in `reports/` and indexed in 
 
 | Verification Gate | Result | Raw Evidence |
 |---|---|---|
+| Live BSC Mainnet (Chain 56) End-to-End (`C1.submitHead` + `C3.submit` + Official ERC-8004 Mirror + NEAR TEE Signing) | **PASS (`mirrored = true`, 3/3 Sourcify)** | [`reports/E/mainnet-chain56-e2e.md`](reports/E/mainnet-chain56-e2e.md) |
 | Offline Foundry Suite (C1, Ed25519 RFC 8032 + Wycheproof + order-2L regression, RFC 6962, Verifier, C3 unit + `retryMirror` + 2 stateful invariants × 2,048 calls) | **84 / 84 PASS** | [`reports/D/forge-test.log`](reports/D/forge-test.log) |
 | Official BSC Testnet (Chain 97) ERC-8004 Fork Suite | **6 / 6 PASS** | [`reports/D/fork97-tests.log`](reports/D/fork97-tests.log) |
-| SDK, MockLog & Noir Receipt Circuit Tests (incl. 200-case differential fuzz & Windows CRLF/LF reproducibility) | **150 / 150 PASS** | [`reports/D/npm-test.log`](reports/D/npm-test.log) |
+| SDK, MockLog, Noir Circuit & Shared Verify-Core Tests (`npm test`) | **153 / 153 PASS** | [`reports/D/npm-test.log`](reports/D/npm-test.log) · [`packages/verify-core/test/verify-core.test.ts`](packages/verify-core/test/verify-core.test.ts) |
 | Extended Circuit vs `strictCheck` Differential Fuzz (1,000 cases) | **0 disagreements** | [`reports/B/differential-1000.txt`](reports/B/differential-1000.txt) |
 | MockLog vs Official `@near-intents-agent-api/sdk` 0.9.8 Differential | **534 / 534 valid · 5,371 / 5,371 tampers rejected** | [`reports/C/differential.md`](reports/C/differential.md) |
 | C3 `QuietmarkRatings.sol` Mutation Testing | **12 / 12 killed (100%)** | [`reports/D/mutation.md`](reports/D/mutation.md) |
 | C1 `WitnessedLogClient.sol` & Ed25519 Mutation Testing | **All non-equivalent killed** | [`reports/A/mutation.md`](reports/A/mutation.md) |
 | Slither 0.11.6 & `forge lint` Static Analysis | **0 High · 0 real Medium** | [`reports/D/static-analysis.md`](reports/D/static-analysis.md) |
 | Relayer TEE Notary / Intel TDX v4 + Live Tile Consistency + Equivocation + REST API Tests | **18 / 18 PASS** | [`services/relayer/test/attestation.test.ts`](services/relayer/test/attestation.test.ts) |
-| Static Web Console Cryptography, XSS & Data Integrity Tests | **8 / 8 PASS** | [`apps/web/test/web.test.ts`](apps/web/test/web.test.ts) |
+| Static Web Console Cryptography, Mainnet Bundle, XSS & Data Integrity Tests | **9 / 9 PASS** | [`apps/web/test/web.test.ts`](apps/web/test/web.test.ts) |
 | Internal Blind Adversarial Security Review (not externally audited) & Remediation | **4 High + 4 Medium closed** | [`docs/REDTEAM-REPORT.md`](docs/REDTEAM-REPORT.md) |
 
-### Measured Gas (BSC Testnet Chain-97 Prague Fork)
+### Measured Gas (BSC Mainnet Live & Chain-97 Prague Fork)
 
 | Operation | Gas | Notes |
 |---|---:|---|
-| `HonkVerifier.verify` (`bb 6.0.0 --optimized`, single `17,108 B` live Chain-97 runtime / `17,136 B` fork build) | **745,973** | **3.47× faster** than default 3-contract verifier (`2,589,684` gas) |
-| `QuietmarkRatings.submit` (full E2E, cold official ERC-8004 mirror, `9.5 KB` calldata) | **1,508,072** | [`reports/D/e2e-local.log`](reports/D/e2e-local.log) |
-| `QuietmarkRatings.submit` (warm official ERC-8004 mirror) | **1,398,742** | [`reports/D/fork97-tests.log`](reports/D/fork97-tests.log) |
-| `WitnessedLogClient.submitHead` (live `17,024 → 17,076`, 4-hash consistency + Ed25519) | **396,449** | [`reports/A/fork-gas-table.md`](reports/A/fork-gas-table.md) |
+| `HonkVerifier.verify` (`bb 6.0.0 --optimized`, single `17,108 B` runtime) | **745,973** | **3.47× faster** than default 3-contract verifier (`2,589,684` gas) |
+| `QuietmarkRatings.submit` (live BSC Mainnet Chain 56, cold official ERC-8004 mirror) | **1,556,618** | [`0x76bfa242…7e9c`](https://bscscan.com/tx/0x76bfa242f20f3fee432f2ce774341143f4bfbdf924aefd575b8d752b3aec7e9c) |
+| `QuietmarkRatings.submit` (warm official ERC-8004 mirror, fork) | **1,398,742** | [`reports/D/fork97-tests.log`](reports/D/fork97-tests.log) |
+| `WitnessedLogClient.submitHead` (live BSC Mainnet `17,360 → 17,405`) | **400,550** | [`0x67ed8d85…0843`](https://bscscan.com/tx/0x67ed8d850c764b251ce57f963c71801a820ad92fbf8a2ed19254de9a5c0a0843) |
 | `WitnessedLogClient.verifyInclusion` (depth 15) | **17,860** | [`reports/A/fork-gas-table.md`](reports/A/fork-gas-table.md) |
 | Circuit proving (`177,292` gates, 2¹⁸ domain) | **2.7–2.9 s** native (`275 MiB` RAM) | **19.7 s** via `bb.js` WASM ([`reports/B/bench.md`](reports/B/bench.md)) |
 
@@ -188,26 +217,22 @@ The Noir receipt circuit accepts a **strict subset** of inputs accepted by `@nea
 - **Foundry** (`forge` / `anvil` `1.8.6+`)
 - Optional (only when recompiling the Noir circuit from source): `nargo 1.0.0`, Barretenberg `bb 6.0.0` (pre-compiled circuit artifact & proofs are committed so all tests run without `nargo`/`bb`).
 
-### One-Command Full E2E (`29.6 s` on Chain-97 Anvil Fork)
-
-```sh
-npm install
-node scripts/e2e-local.mjs
-```
-
 ### Run Every Test Suite
 
 ```sh
-# 1. Smart contracts (84 offline Foundry tests)
+# 1. Live BSC Mainnet single-file verifier (zero install)
+node dist/quietmark-verify.mjs --live
+
+# 2. Smart contracts (84 offline Foundry tests)
 cd contracts && forge test --no-match-path "test/*Fork*.t.sol"
 
-# 2. SDK, MockLog & Noir receipt circuit (150 tests)
+# 3. SDK, MockLog, Noir receipt circuit & shared verify-core (153 tests)
 npm test
 
-# 3. Relayer & TEE Notary / Intel TDX verifier (18 Vitest tests)
+# 4. Relayer & TEE Notary / Intel TDX verifier (18 Vitest tests)
 cd services/relayer && npm install && npm run typecheck && npm test
 
-# 4. Static Web Demo & Explorer (8 Vitest tests + zero-CDN static build)
+# 5. Static Web Audit Console & Explorer (9 Vitest tests + zero-CDN static build)
 cd apps/web && npm install && npm run typecheck && npm test && npm run build
 ```
 
@@ -237,11 +262,11 @@ docker compose up --build
 
 ---
 
-## 9. Shared-Code, Third-Party & AI Disclosures
+## 9. Shared-Code, Third-Party & Media Disclosures
 
-- **Shared-code disclosure:** None — Quietmark is a standalone repository built specifically for the NEAR Intents track. Its smart contracts (`WitnessedLogClient`, `Ed25519`, `RFC6962`, `QuietmarkRatings`), Noir receipt circuit, TypeScript SDK/mocklog/prover, relayer, and static web console share no source code with any other hackathon submission (it only follows the standard `visibility.json` and `evidence.json` JSON metadata conventions and integrates the external official ERC-8004 registries).
-- **Third-party libraries & licenses:** `@near-intents-agent-api/sdk` (MIT, dev/differential testing), OpenZeppelin Contracts v5.7.0 (MIT), Smooth Crypto Lib / SCL (`contracts/src/lib/scl`, MIT), Noir / Barretenberg (`nargo 1.0.0`, `bb 6.0.0`, `@aztec/bb.js`, Apache-2.0 / MIT), `viem` (MIT), `vite` (MIT), `vitest` (MIT). No private API keys or third-party credentials are bundled in this repository; public NEAR Intents transparency log and `/tee/*` endpoints require no key.
-- **AI disclosure:** The demo video narration uses synthetic AI voiceover; all smart-contract, circuit, and relayer claims are backed by reproducible local commands and raw logs in [`evidence.json`](evidence.json).
+- **Shared-code disclosure:** None — Quietmark is a standalone repository built specifically for the NEAR Intents track. Its smart contracts (`WitnessedLogClient`, `Ed25519`, `RFC6962`, `QuietmarkRatings`), Noir receipt circuit, TypeScript SDK/mocklog/prover/verify-core, relayer, and static web console share no source code with any other hackathon submission (it only follows the standard `visibility.json` and `evidence.json` JSON metadata conventions and integrates the external official ERC-8004 registries).
+- **Third-party libraries & licenses:** `@near-intents-agent-api/sdk` (MIT, dev/differential testing), OpenZeppelin Contracts v5.7.0 (MIT), Smooth Crypto Lib / SCL (`contracts/src/lib/scl`, MIT), Noir / Barretenberg (`nargo 1.0.0`, `bb 6.0.0`, `@aztec/bb.js`, Apache-2.0 / MIT), `@noble/curves`, `@noble/hashes` (MIT), `viem` (MIT), `vite` (MIT), `vitest` (MIT). No private API keys or third-party credentials are bundled in this repository; public NEAR Intents transparency log and `/tee/*` endpoints require no key.
+- **Media disclosure:** The demo video narration uses synthetic voiceover; all smart-contract, circuit, and relayer claims are backed by live on-chain transactions, single-file verification (`dist/quietmark-verify.mjs --live`), and raw logs in [`evidence.json`](evidence.json).
 
 ---
 
@@ -251,7 +276,8 @@ docker compose up --build
 - **Threat Model (Selective Visibility):** [`THREAT-MODEL.md`](THREAT-MODEL.md)
 - **Who Sees What Matrix:** [`visibility.json`](visibility.json)
 - **Evidence Ledger:** [`evidence.json`](evidence.json)
+- **BSC Mainnet End-to-End Report:** [`reports/E/mainnet-chain56-e2e.md`](reports/E/mainnet-chain56-e2e.md)
 - **On-Chain Payment Leak Study:** [`docs/LEAK-STATS.md`](docs/LEAK-STATS.md)
 - **Internal Blind Adversarial Security Review (not externally audited) & Remediation:** [`docs/REDTEAM-REPORT.md`](docs/REDTEAM-REPORT.md)
-- **Engineering Reports & Raw Logs:** [`reports/A/README.md`](reports/A/README.md) · [`reports/B/bench.md`](reports/B/bench.md) · [`reports/C/differential.md`](reports/C/differential.md) · [`reports/D/README.md`](reports/D/README.md)
+- **Engineering Reports & Raw Logs:** [`reports/A/README.md`](reports/A/README.md) · [`reports/B/bench.md`](reports/B/bench.md) · [`reports/C/differential.md`](reports/C/differential.md) · [`reports/D/README.md`](reports/D/README.md) · [`reports/E/mainnet-chain56-e2e.md`](reports/E/mainnet-chain56-e2e.md)
 - **License:** [`LICENSE`](LICENSE) (MIT)

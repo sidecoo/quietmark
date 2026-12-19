@@ -10,6 +10,43 @@ export function renderVisibilityView(container: HTMLElement): void {
       <section class="card">
         <div class="card-head">
           <div>
+            <h2 class="card-title">What an On-Chain Competitor Sees — Public Chain vs. Quietmark</h2>
+            <p class="card-desc">Side-by-side view of an attacker or competitor indexing BNB Smart Chain when an ERC-8004 agent settles a commercial job.</p>
+          </div>
+          <span class="pill pill--teal">Selective Visibility</span>
+        </div>
+
+        <div class="split-grid">
+          <div class="diff-box diff-box--private">
+            <div class="diff-title">
+              <span style="color:var(--signal-amber);">Without Quietmark (Public BSC USDT / x402)</span>
+              <span class="pill pill--amber">100% Exposed</span>
+            </div>
+            <ul class="diff-list">
+              <li><strong>Exact Invoice Price:</strong> <code>1.500000 USDT</code> visible in ERC-20 Transfer event</li>
+              <li><strong>Customer Graph:</strong> Exact payer wallet → payee wallet linkable in 1 SQL query</li>
+              <li><strong>Weekly Revenue &amp; Balances:</strong> Full stablecoin ledger exposed (99.8% ERC-8004 <code>agentWallet == owner</code>)</li>
+              <li><strong>Strategy &amp; Margin Leakage:</strong> Competitors copy top-earning counterparties and undercut pricing</li>
+            </ul>
+          </div>
+          <div class="diff-box diff-box--public">
+            <div class="diff-title">
+              <span style="color:var(--signal-teal);">With Quietmark (NEAR Confidential Intents + Noir ZK)</span>
+              <span class="pill pill--teal">Price &amp; Balances Hidden</span>
+            </div>
+            <ul class="diff-list">
+              <li><strong>Only Tier Proven:</strong> Public chain sees <code>tier ≥ T1 ($1.00)</code> and rating <code>95/100</code> — never exact price or token</li>
+              <li><strong>Zero Account Exposure:</strong> Payee NEAR account salted inside <code>Cp</code>; payer NEAR account never appears in receipt</li>
+              <li><strong>Cryptographic Source Authenticity:</strong> Unlike pure Merkle receipts, Noir UltraHonk proves log inclusion AND payment threshold without opening raw terms</li>
+              <li><strong>Honest Boundary:</strong> On-chain public deposits/withdrawals remain correlatable by timing &amp; amount; NEAR confidentiality is operator access control (see <code>THREAT-MODEL.md</code>)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
             <h2 class="card-title">Selective Visibility Matrix — Who Sees What</h2>
             <p class="card-desc">Directly loaded from repository root <code>visibility.json</code> (${VISIBILITY_DATA.facts.length} facts × ${VISIBILITY_DATA.actors.length} actors). NEAR Intents confidentiality is access control (FAR / Defuse), not encryption — stated plainly per <code>THREAT-MODEL.md</code>.</p>
           </div>

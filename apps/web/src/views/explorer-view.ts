@@ -6,9 +6,17 @@ import {
 import {
   CAPTURED_NOTARY_SNAPSHOT,
   E2E_REPLAY_RUN,
+  LIVE_CHAIN56_DEPLOYMENT,
   LIVE_HEAD_17076,
   LOG_CLOCK_SAMPLE_HEADS,
 } from "../data/protocol-data.ts";
+import {
+  fetchLiveOnChainPassport,
+  verifyLiveTdxAttestation,
+  type LiveOnChainPassport,
+  type LiveTdxReport,
+} from "../../../../packages/verify-core/src/index.ts";
+import type { Hex } from "viem";
 import { esc, safeFiniteNumber, shortHex } from "../utils/html.ts";
 
 export interface RelayerRatingItem {
@@ -263,6 +271,46 @@ export function renderExplorerView(container: HTMLElement): {
 
   container.innerHTML = `
     <div class="panel-shell">
+      <section class="card" id="mainnet-passport-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Live BSC Mainnet ERC-8004 Agent Reputation Passport</h2>
+            <p class="card-desc">Reads directly from BSC Mainnet (Chain 56) public RPC via <code>C1</code>, <code>C3</code>, and official ERC-8004 v2.0.0 view calls (zero <code>eth_getLogs</code>, zero relayer required).</p>
+          </div>
+          <span class="pill pill--amber" id="passport-status-pill"><span class="dot"></span>Connecting to BSC Mainnet RPC…</span>
+        </div>
+
+        <form id="passport-form" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:14px;">
+          <div class="field" style="min-width:220px;flex:1 1 220px;">
+            <label for="passport-agent-id">Official BSC Mainnet ERC-8004 Agent ID</label>
+            <input id="passport-agent-id" type="text" inputmode="numeric" value="${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payeeAgentId)}" placeholder="e.g. 425331" />
+          </div>
+          <button type="submit" class="btn btn--primary" id="btn-query-passport">Query BSC Mainnet RPC</button>
+        </form>
+
+        <div id="passport-result"></div>
+      </section>
+
+      <section class="card" id="live-tdx-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Live Intel TDX Enclave Verifier (Fresh 32-Byte Nonce)</h2>
+            <p class="card-desc">Generates a fresh 32-byte browser CSPRNG nonce, fetches live <code>/tee/attestation</code>, <code>/tee/info</code>, and <code>/tee/notary</code> from NEAR Intents, and audits all 7 attestation checks honestly.</p>
+          </div>
+          <div class="btn-group">
+            <span class="pill pill--amber" id="tdx-score-pill">Ready · Browser max 5/7</span>
+            <button type="button" class="btn btn--primary" id="btn-run-tdx">Verify Live Intel TDX Enclave Now</button>
+          </div>
+        </div>
+
+        <div id="tdx-live-result">
+          <div class="kv-item">
+            <div class="kv-k">Honest Attestation Scope</div>
+            <div class="kv-v">Click <strong>Verify Live Intel TDX Enclave Now</strong> to verify live nonce freshness, notary key binding, <code>report_data</code> SHA-256, Intel TDX v4/v5 binary non-debug quote, and <code>app_compose ↔ C1.WITNESS_KEY()</code> (<code>598165a1…1101</code>). Browser cannot inspect peer TLS SPKI (CLI 6/7); Intel PCK root chain requires external <code>dstack-verifier</code> (7/7).</div>
+          </div>
+        </div>
+      </section>
+
       <section class="card">
         <div class="card-head">
           <div>
@@ -347,6 +395,200 @@ export function renderExplorerView(container: HTMLElement): {
       </section>
     </div>
   `;
+
+  // 0A. Live BSC Mainnet ERC-8004 Agent Reputation Passport (Zero-Relayer Public RPC)
+  const passportForm = container.querySelector<HTMLFormElement>("#passport-form")!;
+  const passportInput = container.querySelector<HTMLInputElement>("#passport-agent-id")!;
+  const passportResult = container.querySelector<HTMLElement>("#passport-result")!;
+  const passportStatusPill = container.querySelector<HTMLElement>("#passport-status-pill")!;
+  const passportBtn = container.querySelector<HTMLButtonElement>("#btn-query-passport")!;
+
+  function renderPassportSnapshotFallback(agentId: string, reason: string) {
+    passportStatusPill.className = "pill pill--amber";
+    passportStatusPill.innerHTML = `<span class="dot"></span>SNAPSHOT · 2026-12-19 (RPC Offline)`;
+    passportResult.innerHTML = `
+      <div class="kv-item" style="border-color:var(--signal-amber);margin-bottom:10px;">
+        <div class="kv-k">RPC Unavailable — Honest Fallback</div>
+        <div class="kv-v">${esc(reason)} · Showing verified 2026-12-19 BSC Mainnet snapshot for Payee #${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payeeAgentId)} (requested #${esc(agentId)}).</div>
+      </div>
+      <div class="kv-grid">
+        <div class="kv-item"><div class="kv-k">Mainnet C3 Rating #0</div><div class="kv-v">Payer #${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payerAgentId)} → Payee #${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payeeAgentId)} · Tier ${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.tierTag)} · Score ${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.rating)}/100 · leaf #${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.leafIndex)}</div></div>
+        <div class="kv-item"><div class="kv-k">Official ERC-8004 Mirror (T1)</div><div class="kv-v">getSummary(${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payeeAgentId)}, [C3], "quietmark-paid", "T1") = [1, ${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.rating)}, 0]</div></div>
+      </div>`;
+  }
+
+  function renderPassportLive(p: LiveOnChainPassport) {
+    passportStatusPill.className = p.c1.frozen ? "pill pill--crimson" : "pill pill--teal";
+    passportStatusPill.innerHTML = `<span class="dot"></span>${p.c1.frozen ? "BSC MAINNET C1 FROZEN" : `Live BSC Mainnet (${esc(p.rpcHost)})`}`;
+
+    const payee = p.payee;
+    if (!payee) {
+      passportResult.innerHTML = `<div class="kv-item"><div class="kv-k">C1 / C3 Global State</div><div class="kv-v">C1 latestSize=${esc(p.c1.latestSize)} · C3 ratingCount=${esc(p.c3.ratingCount)}</div></div>`;
+      return;
+    }
+    const maxTier = Math.max(1, ...payee.tierCounts);
+    passportResult.innerHTML = `
+      <div class="kv-grid" style="margin-bottom:12px;">
+        <div class="kv-item" style="border-color:var(--border-teal);">
+          <div class="kv-k">ERC-8004 Agent #${esc(payee.agentId)} (Chain 56)</div>
+          <div class="kv-v">Owner: <code>${esc(payee.owner ? shortHex(payee.owner, 12, 8) : "not minted")}</code> · AgentWallet: <code>${esc(payee.agentWallet ? shortHex(payee.agentWallet, 12, 8) : "unset")}</code></div>
+        </div>
+        <div class="kv-item" style="border-color:var(--border-teal);">
+          <div class="kv-k">C3 Primary Reputation Summary</div>
+          <div class="kv-v">${esc(payee.count)} Rating${payee.count === 1 ? "" : "s"} · ${esc(payee.distinctPayers)} Distinct Payer${payee.distinctPayers === 1 ? "" : "s"} · Avg ${esc(payee.avgRating)}/100</div>
+        </div>
+        <div class="kv-item">
+          <div class="kv-k">Official ERC-8004 ReputationRegistry (tag2="T1")</div>
+          <div class="kv-v">count=${esc(payee.erc8004T1Count)} · summaryValue=${esc(payee.erc8004T1Avg)}/100 · RPC=${esc(p.rpcHost)}</div>
+        </div>
+        <div class="kv-item">
+          <div class="kv-k">C1 WitnessedLogClient Global Head</div>
+          <div class="kv-v">head #${esc(p.c1.latestIndex)} · size=${esc(p.c1.latestSize.toLocaleString())} · frozen=${esc(String(p.c1.frozen))} · total C3 ratings=${esc(p.c3.ratingCount)}</div>
+        </div>
+      </div>
+      <div class="tier-bars" style="margin-bottom:10px;">
+        ${payee.tierCounts
+          .map((cnt, idx) => {
+            const pct = Math.round((cnt / maxTier) * 100);
+            return `
+              <div class="tier-bar-col">
+                <div style="color:var(--ink-muted);">T${idx}</div>
+                <div class="tier-bar-fill"><span style="width:${cnt > 0 ? pct : 0}%;"></span></div>
+                <div class="num">${esc(cnt)}</div>
+              </div>`;
+          })
+          .join("")}
+      </div>
+      ${
+        payee.ratings.length > 0
+          ? `<div style="display:flex;flex-direction:column;gap:6px;">
+              ${payee.ratings
+                .map(
+                  (r) => `
+                <div class="kv-item">
+                  <div class="kv-k">Live C3 Rating #${esc(r.ratingId)} · ${r.mirrored ? "ERC-8004 MIRRORED" : "PRIMARY ONLY"}</div>
+                  <div class="kv-v">Payer #${esc(r.a)} → Payee #${esc(r.b)} · Tier T${esc(r.tier)} · Score ${esc(r.rating)}/100 · leaf #${esc(r.leafIndex)} (head #${esc(r.headIndex)}) · nullifier <code>${esc(shortHex(r.nullifier, 10, 8))}</code></div>
+                </div>`,
+                )
+                .join("")}
+            </div>`
+          : `<div class="kv-item"><div class="kv-k">Ratings</div><div class="kv-v">No Quietmark ratings recorded on BSC Mainnet C3 yet for Agent #${esc(payee.agentId)}.</div></div>`
+      }
+      <p style="margin:8px 0 0;font-size:0.78rem;color:var(--ink-muted);">
+        Note: ERC-8004 <code>tokenURI</code> is intentionally not rendered to prevent untrusted external metadata fetches or XSS. Rating #0 (#425330 → #425331) is a self-funded demonstration rating.
+      </p>`;
+  }
+
+  async function queryMainnetPassport(agentIdRaw: string) {
+    const cleanId = agentIdRaw.trim();
+    if (!/^\d+$/.test(cleanId)) {
+      passportStatusPill.className = "pill pill--crimson";
+      passportStatusPill.textContent = "Invalid Agent ID (digits only)";
+      return;
+    }
+    passportBtn.disabled = true;
+    passportBtn.textContent = "Querying RPC…";
+    passportStatusPill.className = "pill pill--amber";
+    passportStatusPill.innerHTML = `<span class="dot"></span>Querying BSC Mainnet RPC…`;
+    try {
+      const p = await fetchLiveOnChainPassport({
+        chainId: LIVE_CHAIN56_DEPLOYMENT.chainId,
+        c1: LIVE_CHAIN56_DEPLOYMENT.contracts[0].address as Hex,
+        c3: LIVE_CHAIN56_DEPLOYMENT.contracts[2].address as Hex,
+        identity: LIVE_CHAIN56_DEPLOYMENT.officialErc8004.identity as Hex,
+        reputation: LIVE_CHAIN56_DEPLOYMENT.officialErc8004.reputation as Hex,
+        payeeAgentId: cleanId,
+      });
+      renderPassportLive(p);
+    } catch (err) {
+      renderPassportSnapshotFallback(cleanId, err instanceof Error ? err.message : String(err));
+    } finally {
+      passportBtn.disabled = false;
+      passportBtn.textContent = "Query BSC Mainnet RPC";
+    }
+  }
+
+  passportForm.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    void queryMainnetPassport(passportInput.value);
+  });
+  void queryMainnetPassport(passportInput.value);
+
+  // 0B. Live Nonce Intel TDX Enclave Verifier
+  const btnRunTdx = container.querySelector<HTMLButtonElement>("#btn-run-tdx")!;
+  const tdxScorePill = container.querySelector<HTMLElement>("#tdx-score-pill")!;
+  const tdxResultHost = container.querySelector<HTMLElement>("#tdx-live-result")!;
+
+  function renderTdxLiveReport(rep: LiveTdxReport) {
+    const allBrowserPassed = rep.passedCount >= 5;
+    tdxScorePill.className = allBrowserPassed ? "pill pill--teal" : "pill pill--crimson";
+    tdxScorePill.innerHTML = `<span class="dot"></span>${esc(rep.scoreLabel)}`;
+
+    tdxResultHost.innerHTML = `
+      <div class="kv-grid" style="margin-bottom:12px;">
+        <div class="kv-item" style="border-color:var(--border-teal);">
+          <div class="kv-k">Fresh 32-Byte Nonce (Anti-Replay)</div>
+          <div class="kv-v"><code>${esc(shortHex(rep.nonce, 16, 12))}</code></div>
+        </div>
+        <div class="kv-item">
+          <div class="kv-k">dstack App ID &amp; Live Log Size</div>
+          <div class="kv-v"><code>${esc(rep.appId)}</code> · live log size: ${esc(rep.liveLogSize !== null ? rep.liveLogSize.toLocaleString() : "unknown")}</div>
+        </div>
+        <div class="kv-item">
+          <div class="kv-k">Intel TDX Quote &amp; MRTD</div>
+          <div class="kv-v">TDX v${esc(rep.quoteVersion)} · debugEnabled=${esc(String(rep.debugEnabled))} · MRTD <code>${esc(shortHex(rep.mrTdHex, 14, 10))}</code></div>
+        </div>
+        <div class="kv-item">
+          <div class="kv-k">Verified Compose Hash</div>
+          <div class="kv-v"><code>${esc(shortHex(rep.composeHash, 16, 12))}</code></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+        ${rep.checks
+          .map((c) => {
+            const cls =
+              c.status === "PASS"
+                ? "pill--teal"
+                : c.status === "FAIL"
+                  ? "pill--crimson"
+                  : "pill--amber";
+            return `
+              <div class="kv-item">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span class="kv-k" style="margin:0;">#${esc(c.id)} · ${esc(c.name)}</span>
+                  <span class="pill ${cls}">${esc(c.status)}</span>
+                </div>
+                <div class="kv-v">${esc(c.detail)}</div>
+              </div>`;
+          })
+          .join("")}
+      </div>
+      <div class="kv-item" style="border-color:var(--signal-amber);">
+        <div class="kv-k">Honest Trust Boundary</div>
+        <div class="kv-v">${esc(rep.boundaryNote)}</div>
+      </div>`;
+  }
+
+  btnRunTdx.addEventListener("click", async () => {
+    btnRunTdx.disabled = true;
+    btnRunTdx.textContent = "Fetching Live TDX Quote…";
+    tdxScorePill.className = "pill pill--amber";
+    tdxScorePill.textContent = "Verifying live /tee/attestation…";
+    try {
+      const rep = await verifyLiveTdxAttestation({
+        environment: "browser",
+        c1WitnessKeyHex: LIVE_HEAD_17076.witnessKey,
+      });
+      renderTdxLiveReport(rep);
+    } catch (err) {
+      tdxScorePill.className = "pill pill--crimson";
+      tdxScorePill.textContent = "TEE Endpoint Unreachable";
+      tdxResultHost.innerHTML = `<div class="kv-item" style="border-color:var(--signal-crimson);"><div class="kv-k">Live TDX Probe Error</div><div class="kv-v">${esc(err instanceof Error ? err.message : String(err))}</div></div>`;
+    } finally {
+      btnRunTdx.disabled = false;
+      btnRunTdx.textContent = "Verify Live Intel TDX Enclave Now";
+    }
+  });
 
   // 1. Live RFC 6962 Consistency Check
   void verifyConsistencyBrowser(

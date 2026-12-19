@@ -4,7 +4,11 @@ node_modules/
 out/
 cache/
 target/
-dist/
+/dist/*
+!/dist/quietmark-verify.mjs
+apps/*/dist/
+services/*/dist/
+packages/*/dist/
 coverage/
 broadcast/
 deployments/

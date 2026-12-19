@@ -1,0 +1,15 @@
+{
+  "name": "@quietmark/verify-core",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared cryptographic verifier core for Quietmark (standalone verify.html, web console, and single-file CLI).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build:cli": "node src/build-cli.mjs",
+    "build:standalone": "node src/build-standalone.mjs",
+    "test": "node --test test/verify-core.test.ts"
+  }
+}

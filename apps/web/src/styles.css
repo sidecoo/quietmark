@@ -667,7 +667,8 @@ pre,
   font-family: var(--font-mono);
   font-size: 0.8rem;
   color: var(--ink-primary);
-  word-break: break-all;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 /* Merkle Trace & SVG Diagrams */

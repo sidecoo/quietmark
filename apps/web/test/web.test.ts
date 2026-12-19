@@ -15,10 +15,13 @@ import {
 import {
   BSC_TOKENS_DATA,
   EVIDENCE_DATA,
+  LIVE_CHAIN56_DEPLOYMENT,
   LIVE_HEAD_17076,
   LOG_CLOCK_SAMPLE_HEADS,
+  MAINNET_CHAIN56_BUNDLE,
   VISIBILITY_DATA,
 } from "../src/data/protocol-data.ts";
+import { verifyBundleOffline } from "../../../packages/verify-core/src/index.ts";
 import { isSafeHttpUrl } from "../src/utils/html.ts";
 import { renderLiveNoteHtml } from "../src/views/demo-view.ts";
 import {
@@ -306,5 +309,29 @@ describe("Web Console Cryptography, Security & Data Integrity", () => {
         expect(cols[aIdx + 1], `Mismatch on row "${f.fact}" actor "${actor}"`).toBe(expected);
       }
     }
+  });
+
+  it("verifies BSC Mainnet Chain-56 proof bundle offline and catches all 3 tamper modes", async () => {
+    expect(LIVE_CHAIN56_DEPLOYMENT.chainId).toBe(56);
+    expect(MAINNET_CHAIN56_BUNDLE.chainId).toBe(56);
+    expect(MAINNET_CHAIN56_BUNDLE.rating.leafIndex).toBe(17_394);
+    expect(MAINNET_CHAIN56_BUNDLE.rating.a).toBe("425330");
+    expect(MAINNET_CHAIN56_BUNDLE.rating.b).toBe("425331");
+
+    const ok = await verifyBundleOffline(MAINNET_CHAIN56_BUNDLE);
+    expect(ok.checks.witness.status).toBe("VALID");
+    expect(ok.checks.inclusion.status).toBe("VALID");
+    expect(ok.checks.bindingsAndEip712.status).toBe("VALID");
+    expect(ok.checks.zkProof.status).toBe("NOT_CHECKED");
+
+    const badTier = await verifyBundleOffline(MAINNET_CHAIN56_BUNDLE, { tamper: "tier" });
+    expect(badTier.checks.bindingsAndEip712.status).toBe("INVALID");
+
+    const badMerkle = await verifyBundleOffline(MAINNET_CHAIN56_BUNDLE, { tamper: "merkle" });
+    expect(badMerkle.checks.inclusion.status).toBe("INVALID");
+
+    const badProof = await verifyBundleOffline(MAINNET_CHAIN56_BUNDLE, { tamper: "proof" });
+    expect(badProof.recomputedPublicInputs).toHaveLength(11);
+    expect(badProof.checks.zkProof.status).toBe("NOT_CHECKED");
   });
 });

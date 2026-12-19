@@ -187,5 +187,61 @@
     "ref": "https://testnet.bscscan.com/tx/0x9e2d9c82bab55eb6470978f0e36e65c230410efea7d271fa193ca00285871c61",
     "what": "Live BSC Testnet WitnessedLogClient.submitHead advancing C1 head #0 (17,076) -> head #1 (17,224, root 0x19cb8a6a...df27, block 149,224,563, 404,136 gas) via live Ed25519 witness signature + 10-hash RFC 6962 C2SP tile consistency proof; on-chain C1.verifyInclusion(head=1, leaf=17202, entry=0x60fa1ab6...74b0) returns true.",
     "at": "2026-12-18T16:21:09Z"
+  },
+  {
+    "kind": "tx",
+    "chain": "bsc",
+    "ref": "https://bscscan.com/tx/0x94f309b6869eb3546c540e4ccdda4d717b5fc5644eb9ce6f7e16f9c78dcacf14",
+    "what": "Live BSC Mainnet (Chain 56) deployment of C1 WitnessedLogClient at 0xC435985a254B6B8cB1925780416302bcBA151EA6 (Sourcify exact match, initial verified checkpoint size 17,360).",
+    "at": "2026-12-19T12:40:00Z"
+  },
+  {
+    "kind": "tx",
+    "chain": "bsc",
+    "ref": "https://bscscan.com/tx/0x7924f73a30181ce7d3beb9a36a0bab6caeb53996e37aed2b89aa46a1d4535350",
+    "what": "Live BSC Mainnet (Chain 56) deployment of C2 HonkVerifier (--optimized single contract, 17,108 B) at 0xaaaDDdbAFE81CF2A7f2e3D69710a2D5EA6c1539a (Sourcify exact match).",
+    "at": "2026-12-19T12:41:00Z"
+  },
+  {
+    "kind": "tx",
+    "chain": "bsc",
+    "ref": "https://bscscan.com/tx/0x0a2eca4cc45b0e462c4a9a7e72dc20860d37ed33b1d8f52bde7498fd9a1c51d3",
+    "what": "Live BSC Mainnet (Chain 56) deployment of C3 QuietmarkRatings at 0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2 (Sourcify exact match) wired to live Mainnet C1, C2, and official Chain-56 ERC-8004 IdentityRegistry (0x8004A169...a432) & ReputationRegistry (0x8004BAa1...9b63).",
+    "at": "2026-12-19T12:42:00Z"
+  },
+  {
+    "kind": "tx",
+    "chain": "bsc",
+    "ref": "https://bscscan.com/tx/0x67ed8d850c764b251ce57f963c71801a820ad92fbf8a2ed19254de9a5c0a0843",
+    "what": "Live BSC Mainnet WitnessedLogClient.submitHead advancing C1 head #0 (17,360) -> head #1 (17,405, root 0x649e964c...6a61, 400,550 gas) via live Ed25519 witness signature + RFC 6962 tile consistency proof anchoring live confidential transfer leaf #17,394.",
+    "at": "2026-12-19T13:18:00Z"
+  },
+  {
+    "kind": "tx",
+    "chain": "bsc",
+    "ref": "https://bscscan.com/tx/0x76bfa242f20f3fee432f2ce774341143f4bfbdf924aefd575b8d752b3aec7e9c",
+    "what": "Live BSC Mainnet QuietmarkRatings.submit() (block 140,276,756, 1,556,618 gas) verifying a real production NEAR Intents confidential 1.50 USDT transfer (leaf #17,394) with native NEAR Intel TDX EIP-712 Invoice & PaidRating signatures, Noir UltraHonk proof (9,536 B), and live mirror into official Mainnet ERC-8004 ReputationRegistry (Payer #425330 -> Payee #425331, tier T1, rating 95/100, mirrored=true; self-funded demonstration rating).",
+    "at": "2026-12-19T13:22:00Z"
+  },
+  {
+    "kind": "proof",
+    "chain": "bsc",
+    "ref": "packages/verify-core/fixtures/mainnet-chain56-bundle.json",
+    "what": "Public BSC Mainnet (Chain 56) proof bundle (25.9 KB, zero private receipt bytes) verifiable offline or live via dist/quietmark-verify.mjs and apps/web/public/verify.html.",
+    "at": "2026-12-19T13:30:00Z"
+  },
+  {
+    "kind": "audit",
+    "chain": "bsc",
+    "ref": "reports/E/mainnet-chain56-e2e.md",
+    "what": "Complete BSC Mainnet (Chain 56) end-to-end verification report documenting 3/3 Sourcify contracts, NEAR TEE EIP-712 signing operations, leaf #17,394 confidential transfer, C3.submit tx, and official ERC-8004 mirror verification.",
+    "at": "2026-12-19T15:15:00Z"
+  },
+  {
+    "kind": "test",
+    "chain": "bsc",
+    "ref": "packages/verify-core/test/verify-core.test.ts",
+    "what": "Shared cryptographic verifier core test suite (3/3 PASS) covering BSC Mainnet bundle verification, Witness Ed25519, RFC 6962 inclusion, R/EIP-712 recovery, and all 3 tamper rejection modes.",
+    "at": "2026-12-19T14:20:00Z"
   }
 ]

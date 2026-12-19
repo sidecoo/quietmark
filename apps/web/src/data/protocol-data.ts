@@ -1,8 +1,70 @@
 import evidenceJson from "../../../../evidence.json";
 import head17076Json from "../../../../fixtures/sol/live/head-17076.json";
+import mainnetBundleJson from "../../../../packages/verify-core/fixtures/mainnet-chain56-bundle.json";
 import visibilityJson from "../../../../visibility.json";
 import bscTokensJson from "./bsc-tokens.json";
 import type { LogClockHead } from "../crypto-browser.ts";
+import type { QuietmarkProofBundle } from "../../../../packages/verify-core/src/index.ts";
+
+export const MAINNET_CHAIN56_BUNDLE = mainnetBundleJson as unknown as QuietmarkProofBundle;
+
+/** Live BSC Mainnet (Chain 56) deployed contracts & real NEAR TEE end-to-end rating (2026-12-19, 3/3 Sourcify Match). */
+export const LIVE_CHAIN56_DEPLOYMENT = {
+  chainId: 56,
+  network: "BNB Smart Chain Mainnet (Chain 56)",
+  explorerBase: "https://bscscan.com",
+  sourcifyBase: "https://sourcify.dev/#/lookup",
+  contracts: [
+    {
+      id: "C1",
+      name: "WitnessedLogClient",
+      role: "Ed25519 + RFC 6962 Transparency Log Light Client",
+      address: "0xC435985a254B6B8cB1925780416302bcBA151EA6",
+      deployTx: "0x94f309b6869eb3546c540e4ccdda4d717b5fc5644eb9ce6f7e16f9c78dcacf14",
+      sourcifyStatus: "Verified (match)",
+    },
+    {
+      id: "C2",
+      name: "HonkVerifier",
+      role: "bb 6.0.0 --optimized UltraHonk ZK Verifier (17,108 B)",
+      address: "0xaaaDDdbAFE81CF2A7f2e3D69710a2D5EA6c1539a",
+      deployTx: "0x7924f73a30181ce7d3beb9a36a0bab6caeb53996e37aed2b89aa46a1d4535350",
+      sourcifyStatus: "Verified (match)",
+    },
+    {
+      id: "C3",
+      name: "QuietmarkRatings",
+      role: "Invoice Keys, Log-Clock, ZK Verify & Official ERC-8004 Mirror",
+      address: "0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2",
+      deployTx: "0x0a2eca4cc45b0e462c4a9a7e72dc20860d37ed33b1d8f52bde7498fd9a1c51d3",
+      sourcifyStatus: "Verified (match)",
+    },
+  ],
+  officialErc8004: {
+    identity: "0x8004A169FB4a3325136eb29fA0ceB6D2e539a432",
+    reputation: "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63",
+  },
+  liveE2E: {
+    payerAgentId: "425330",
+    payeeAgentId: "425331",
+    payerTeeEvm: "0x489e368a62ebe932bea1917139bfc3cfee93e681",
+    payeeTeeEvm: "0x93cb7ecac93725db7e7980238f4570e94ce8215a",
+    leafIndex: 17_394,
+    headIndex: 1,
+    headSize: 17_405,
+    tier: 1,
+    tierTag: "T1",
+    rating: 95,
+    submitHeadTx: "0x67ed8d850c764b251ce57f963c71801a820ad92fbf8a2ed19254de9a5c0a0843",
+    submitTx: "0x76bfa242f20f3fee432f2ce774341143f4bfbdf924aefd575b8d752b3aec7e9c",
+    submitBlock: 140_276_756,
+    submitGasUsed: 1_556_618,
+    registerATx: "0x0ecfb89a3ba24dd44379d931fddb3648718e4aad1f55fbb4930a2884554fc160",
+    registerBTx: "0xbd578fc5ff4e332cdba571cd6c2eaaab505b9015133f9ca319009a55a140b86a",
+    addInvoiceKeyTx: "0xf362df22022229e43da6bb815d28bad8170b74d77ed960d54416dd5e15c57cbc",
+    approveTeeATx: "0x160ac9400a223c3b826495de04b10ee215ca7840d618af38da43c82853d4a0b4",
+  },
+} as const;
 
 export interface VisibilityFact {
   readonly fact: string;
@@ -313,8 +375,8 @@ export const LEAK_METRICS = [
     sub: "3.47x savings vs 2,589,684 default · single 17,136 B contract",
   },
   {
-    label: "Verification Suite",
-    value: "266 + 12/12",
-    sub: "84 Foundry + 6 Fork + 150 SDK/Circuit + 18 Relayer + 8 Web · 100% C3 mutations killed",
+    label: "BSC Mainnet & Verification Suite",
+    value: "3/3 + 269",
+    sub: "Chain-56 Sourcify Exact Match · live C3.submit + ERC-8004 mirror · 100% C3 mutations killed",
   },
 ] as const;

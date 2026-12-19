@@ -1,9 +1,12 @@
 import "./styles.css";
-import { LEAK_METRICS } from "./data/protocol-data.ts";
+import type { Hex } from "viem";
+import { fetchLiveOnChainPassport } from "../../../packages/verify-core/src/index.ts";
+import { LEAK_METRICS, LIVE_CHAIN56_DEPLOYMENT } from "./data/protocol-data.ts";
 import { esc, isSafeHttpUrl, safeFiniteNumber } from "./utils/html.ts";
 import { renderDemoView } from "./views/demo-view.ts";
 import { renderExplorerView, type RelayerLiveBundle } from "./views/explorer-view.ts";
 import { renderEvidenceView } from "./views/evidence-view.ts";
+import { renderVerifyView } from "./views/verify-view.ts";
 import { renderVisibilityView } from "./views/visibility-view.ts";
 
 interface TabDef {
@@ -13,9 +16,9 @@ interface TabDef {
 }
 
 const TABS: readonly TabDef[] = [
-  { id: "tab-demo", panelId: "panel-demo", label: "01 · Demo & E2E Replay" },
-  { id: "tab-explorer", panelId: "panel-explorer", label: "02 · Log, Inclusion & Clock" },
-  { id: "tab-visibility", panelId: "panel-visibility", label: "03 · Who Sees What" },
+  { id: "tab-verify", panelId: "panel-verify", label: "01 · Verify & Tamper" },
+  { id: "tab-flow", panelId: "panel-flow", label: "02 · How It Works & Competitor View" },
+  { id: "tab-explorer", panelId: "panel-explorer", label: "03 · Live Explorer & TEE" },
   { id: "tab-evidence", panelId: "panel-evidence", label: "04 · Evidence & Audits" },
 ];
 
@@ -37,23 +40,28 @@ function bootstrap() {
             <div>
               <h1 class="brand-title">
                 Quietmark
-                <span class="pill pill--teal">v0.3</span>
+                <span class="pill pill--teal">v2.0</span>
               </h1>
               <p class="brand-sub">Confidential ERC-8004 Agent Commerce &amp; Zero-Knowledge Reputation on BNB Chain</p>
             </div>
           </div>
           <div class="telemetry-strip">
-            <span class="pill pill--teal" id="masthead-log-pill"><span class="dot"></span>Live Chain-97 C1: 17,224 Leaves</span>
+            <span class="pill pill--amber" id="masthead-log-pill"><span class="dot"></span>Connecting to BSC Mainnet RPC…</span>
             <a
               class="pill pill--link"
-              href="https://testnet.bscscan.com/address/0x16d5d261e5A3901f0A58479497eE2380536712dF"
+              href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/address/${LIVE_CHAIN56_DEPLOYMENT.contracts[2].address}"
               target="_blank"
               rel="noopener noreferrer"
-            >BSC Testnet Live (Chain 97) ↗</a>
-            <span class="pill pill--amber">NEAR Intents Confidential</span>
+            >BSC Mainnet Live (Chain 56) ↗</a>
             <a
               class="pill pill--link"
-              href="https://github.com/boowenchen/quietmark"
+              href="./verify.html"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Standalone Offline Verifier ↗</a>
+            <a
+              class="pill pill--link"
+              href="https://github.com/sidecoo/quietmark"
               target="_blank"
               rel="noopener noreferrer"
             >GitHub Repo ↗</a>
@@ -68,7 +76,7 @@ function bootstrap() {
 
         <p class="masthead-pitch">
           <strong>Payment-backed reputation without leaking prices, revenue, or balances.</strong>
-          Agents settle privately via NEAR Intents Confidential Balances and prove payment against a witnessed RFC 6962 transparency log using a local Noir UltraHonk proof — publishing only <strong>tier ≥ T</strong> and rating to BSC and official ERC-8004.
+          Agents settle privately via NEAR Intents Confidential Balances (with native Intel TDX EIP-712 signing) and prove payment against a witnessed RFC 6962 transparency log using a local Noir UltraHonk proof — publishing only <strong>tier ≥ T</strong> and rating to BSC Mainnet and official ERC-8004.
         </p>
 
         <div class="kpi-region">
@@ -103,7 +111,7 @@ function bootstrap() {
             class="relayer-input"
             id="relayer-url-input"
             type="url"
-            placeholder="Relayer URL (e.g. http://127.0.0.1:8787)"
+            placeholder="Optional Relayer URL (e.g. http://127.0.0.1:8787)"
             aria-label="Optional Relayer REST API URL"
           />
           <button type="submit" class="btn btn--primary" id="btn-sync-relayer">Sync Relayer</button>
@@ -111,22 +119,27 @@ function bootstrap() {
       </div>
 
       <main>
-        <div role="tabpanel" id="panel-demo" aria-labelledby="tab-demo"></div>
+        <div role="tabpanel" id="panel-verify" aria-labelledby="tab-verify"></div>
+        <div role="tabpanel" id="panel-flow" aria-labelledby="tab-flow" hidden="until-found">
+          <div id="flow-visibility-slot" style="margin-bottom:20px;"></div>
+          <div id="flow-demo-slot"></div>
+        </div>
         <div role="tabpanel" id="panel-explorer" aria-labelledby="tab-explorer" hidden="until-found"></div>
-        <div role="tabpanel" id="panel-visibility" aria-labelledby="tab-visibility" hidden="until-found"></div>
         <div role="tabpanel" id="panel-evidence" aria-labelledby="tab-evidence" hidden="until-found"></div>
       </main>
 
       <footer class="site-footer">
         <span>Quietmark · BNB Chain Privacy Hackathon (NEAR Intents Track) · Zero External CDN · MIT License</span>
         <span class="footer-links">
-          <a href="https://github.com/boowenchen/quietmark" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+          <a href="https://github.com/sidecoo/quietmark" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+          ·
+          <a href="./verify.html" target="_blank" rel="noopener noreferrer">Offline Verifier</a>
           ·
           <a href="https://youtu.be/KIcGVDwCXew" target="_blank" rel="noopener noreferrer">Demo Video</a>
           ·
-          <a href="https://github.com/boowenchen/quietmark/blob/main/THREAT-MODEL.md" target="_blank" rel="noopener noreferrer">Threat Model</a>
+          <a href="https://github.com/sidecoo/quietmark/blob/main/THREAT-MODEL.md" target="_blank" rel="noopener noreferrer">Threat Model</a>
           ·
-          <a href="https://github.com/boowenchen/quietmark/blob/main/docs/REDTEAM-REPORT.md" target="_blank" rel="noopener noreferrer">Security Review</a>
+          <a href="https://github.com/sidecoo/quietmark/blob/main/docs/REDTEAM-REPORT.md" target="_blank" rel="noopener noreferrer">Security Review</a>
           ·
           <a href="https://quietmark.sidecoo.com" target="_blank" rel="noopener noreferrer">quietmark.sidecoo.com</a>
         </span>
@@ -138,12 +151,13 @@ function bootstrap() {
   const relayerForm = root.querySelector<HTMLFormElement>("#relayer-form")!;
   const syncBtn = root.querySelector<HTMLButtonElement>("#btn-sync-relayer")!;
 
+  renderVerifyView(root.querySelector<HTMLElement>("#panel-verify")!);
+  renderVisibilityView(root.querySelector<HTMLElement>("#flow-visibility-slot")!);
   const demoCtrl = renderDemoView(
-    root.querySelector<HTMLElement>("#panel-demo")!,
+    root.querySelector<HTMLElement>("#flow-demo-slot")!,
     () => relayerInput.value.trim(),
   );
   const explorerCtrl = renderExplorerView(root.querySelector<HTMLElement>("#panel-explorer")!);
-  renderVisibilityView(root.querySelector<HTMLElement>("#panel-visibility")!);
   renderEvidenceView(root.querySelector<HTMLElement>("#panel-evidence")!);
 
   // Accessible tab state management (selection follows focus, arrow keys, beforematch sync)
@@ -188,8 +202,30 @@ function bootstrap() {
     panel.addEventListener("beforematch", () => activateTab(i, false));
   });
 
-  // Optional live Relayer REST sync (http/https only, zero API keys, read-only GET endpoints)
+  // Real BSC Mainnet RPC probe on load (honestly degrades to SNAPSHOT on RPC failure — never fakes Live)
   const mastheadLogPill = root.querySelector<HTMLElement>("#masthead-log-pill")!;
+  void fetchLiveOnChainPassport({
+    chainId: LIVE_CHAIN56_DEPLOYMENT.chainId,
+    c1: LIVE_CHAIN56_DEPLOYMENT.contracts[0].address as Hex,
+    c3: LIVE_CHAIN56_DEPLOYMENT.contracts[2].address as Hex,
+    identity: LIVE_CHAIN56_DEPLOYMENT.officialErc8004.identity as Hex,
+    reputation: LIVE_CHAIN56_DEPLOYMENT.officialErc8004.reputation as Hex,
+  })
+    .then((passport) => {
+      if (passport.c1.frozen) {
+        mastheadLogPill.className = "pill pill--crimson";
+        mastheadLogPill.innerHTML = `<span class="dot"></span>BSC Mainnet C1 FROZEN · ${esc(passport.c1.latestSize.toLocaleString())} Leaves`;
+      } else {
+        mastheadLogPill.className = "pill pill--teal";
+        mastheadLogPill.innerHTML = `<span class="dot"></span>BSC Mainnet Live · C1 ${esc(passport.c1.latestSize.toLocaleString())} Leaves · ${esc(passport.c3.ratingCount)} Rating (${esc(passport.rpcHost)})`;
+      }
+    })
+    .catch(() => {
+      mastheadLogPill.className = "pill pill--amber";
+      mastheadLogPill.innerHTML = `<span class="dot"></span>SNAPSHOT · 2026-12-19 (RPC Offline)`;
+    });
+
+  // Optional live Relayer REST sync (http/https only, zero API keys, read-only GET endpoints)
   relayerForm.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const base = relayerInput.value.trim().replace(/\/+$/, "");

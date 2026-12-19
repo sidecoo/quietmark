@@ -1,6 +1,7 @@
-import { EVIDENCE_DATA } from "../data/protocol-data.ts";
+import { EVIDENCE_DATA, LIVE_CHAIN56_DEPLOYMENT } from "../data/protocol-data.ts";
 import { esc, isSafeHttpUrl } from "../utils/html.ts";
 
+const CLI_VERIFY_CMD = `node dist/quietmark-verify.mjs --live`;
 const E2E_COMMAND = `node scripts/e2e-local.mjs`;
 const RELAYER_DOCKER_CMD = `cd services/relayer && docker compose up --build`;
 
@@ -10,11 +11,57 @@ export function renderEvidenceView(container: HTMLElement): void {
 
   container.innerHTML = `
     <div class="panel-shell">
+      <section class="card" style="border-color:var(--border-teal);">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Live BSC Mainnet Deployment (Chain 56 · 3/3 Sourcify Verified)</h2>
+            <p class="card-desc">Non-custodial contracts deployed on BNB Smart Chain Mainnet and wired live to official Mainnet ERC-8004 v2.0.0 registries (<code>0x8004A169…</code> / <code>0x8004BAa1…</code>).</p>
+          </div>
+          <span class="pill pill--teal"><span class="dot"></span>BSC Mainnet Live</span>
+        </div>
+
+        <div class="kv-grid" style="margin-bottom:12px;">
+          ${LIVE_CHAIN56_DEPLOYMENT.contracts
+            .map(
+              (c) => `
+            <div class="kv-item" style="border-color:var(--border-teal);">
+              <div class="kv-k">${esc(c.id)} · ${esc(c.name)} — ${esc(c.role)}</div>
+              <div class="kv-v" style="word-break:break-all;">
+                <a href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/address/${esc(c.address)}" target="_blank" rel="noopener noreferrer">${esc(c.address)}</a>
+              </div>
+              <div style="margin-top:6px;font-size:0.76rem;color:var(--ink-muted);">
+                <a href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/tx/${esc(c.deployTx)}" target="_blank" rel="noopener noreferrer">Deploy Tx ↗</a>
+                ·
+                <a href="${LIVE_CHAIN56_DEPLOYMENT.sourcifyBase}/${esc(c.address)}" target="_blank" rel="noopener noreferrer">Sourcify (${esc(c.sourcifyStatus)}) ↗</a>
+              </div>
+            </div>`,
+            )
+            .join("")}
+        </div>
+
+        <div class="kv-grid">
+          <div class="kv-item">
+            <div class="kv-k">Mainnet C3.submit() E2E Proof &amp; ERC-8004 Mirror (Block #${LIVE_CHAIN56_DEPLOYMENT.liveE2E.submitBlock.toLocaleString()})</div>
+            <div class="kv-v" style="word-break:break-all;">
+              <a href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/tx/${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.submitTx)}" target="_blank" rel="noopener noreferrer">${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.submitTx)}</a>
+              · ${LIVE_CHAIN56_DEPLOYMENT.liveE2E.submitGasUsed.toLocaleString()} gas · Agent #${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payerAgentId)} → #${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payeeAgentId)} · Tier ${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.tierTag)} · Score ${LIVE_CHAIN56_DEPLOYMENT.liveE2E.rating}/100 · <code>mirrored=true</code>
+            </div>
+          </div>
+          <div class="kv-item">
+            <div class="kv-k">Mainnet C1.submitHead (17,360 → ${LIVE_CHAIN56_DEPLOYMENT.liveE2E.headSize.toLocaleString()} Leaves · Anchoring Leaf #${LIVE_CHAIN56_DEPLOYMENT.liveE2E.leafIndex.toLocaleString()})</div>
+            <div class="kv-v" style="word-break:break-all;">
+              <a href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/tx/${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.submitHeadTx)}" target="_blank" rel="noopener noreferrer">${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.submitHeadTx)}</a>
+              · NEAR TEE Invoice Signer <code>${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payeeTeeEvm)}</code> · NEAR TEE Rating Signer <code>${esc(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payerTeeEvm)}</code>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="card">
         <div class="card-head">
           <div>
             <h2 class="card-title">Security Verification &amp; Audit Scorecard</h2>
-            <p class="card-desc">Every figure below links to a raw command output log committed in <code>reports/A–D/</code> and indexed in root <code>evidence.json</code>.</p>
+            <p class="card-desc">Every figure below links to a raw command output log committed in <code>reports/</code> and indexed in root <code>evidence.json</code>.</p>
           </div>
           <span class="pill pill--teal">${EVIDENCE_DATA.length} Verified Evidence Artifacts</span>
         </div>
@@ -22,14 +69,14 @@ export function renderEvidenceView(container: HTMLElement): void {
         <div class="kpi-region">
           <div class="kpi-grid">
             <div class="kpi-card">
-              <div class="kpi-label">Foundry + Official Chain-97 Fork</div>
+              <div class="kpi-label">Foundry + Official ERC-8004 Fork</div>
               <div class="kpi-value">84 + 6 PASS</div>
               <div class="kpi-sub">0 failed · retryMirror + Ed25519 order-2L · 2×2,048 invariant calls</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">SDK, MockLog, Circuit, Relayer &amp; Web</div>
-              <div class="kpi-value">150 + 18 + 8</div>
-              <div class="kpi-sub">1,000-case fuzz (0 disagree) · 5,371 tampers rejected · 18 Relayer + 8 Web PASS</div>
+              <div class="kpi-label">SDK, Circuit, Relayer, Verify-Core &amp; Web</div>
+              <div class="kpi-value">150 + 18 + 3 + 8</div>
+              <div class="kpi-sub">1,000-case fuzz (0 disagree) · 5,371 tampers rejected · single-file CLI 6/7 TDX</div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">C3 Mutation Testing</div>
@@ -39,7 +86,7 @@ export function renderEvidenceView(container: HTMLElement): void {
             <div class="kpi-card">
               <div class="kpi-label">Verifier Gas Optimization</div>
               <div class="kpi-value">745,973 gas</div>
-              <div class="kpi-sub">3.47× reduction vs 2,589,684 default · single 17,136 B contract</div>
+              <div class="kpi-sub">3.47× reduction vs 2,589,684 default · single 17,108 B contract</div>
             </div>
           </div>
         </div>
@@ -48,22 +95,28 @@ export function renderEvidenceView(container: HTMLElement): void {
       <section class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">One-Command 29.6s Local Reproduction</h2>
-            <p class="card-desc">Spins up a chain-97 Prague anvil fork, deploys C1/Verifier/C3, registers two official ERC-8004 identities, generates a real UltraHonk ZK proof, submits to C3, and reads official ERC-8004 <code>getSummary</code>.</p>
+            <h2 class="card-title">Verify in 60 Seconds (Zero-Clone CLI + Full Fork E2E)</h2>
+            <p class="card-desc">Run the 146 KB single-file verifier against BSC Mainnet + live NEAR TEE TLS SPKI, or spin up the 29.6s local fork reproduction.</p>
           </div>
           <div class="btn-group">
-            <button type="button" class="btn btn--primary" id="btn-copy-e2e">Copy E2E Command</button>
-            <button type="button" class="btn" id="btn-copy-docker">Copy Relayer Docker (128m Cap)</button>
+            <button type="button" class="btn btn--primary" id="btn-copy-e2e">Copy Live CLI Command</button>
+            <button type="button" class="btn" id="btn-copy-docker">Copy Local E2E Command</button>
           </div>
         </div>
 
         <div class="split-grid">
+          <pre class="terminal-block"><code><span class="terminal-prompt">$</span> ${esc(CLI_VERIFY_CMD)}
+# Decodes live BSC Mainnet tx 0x76bfa2... calldata, verifies Ed25519 + RFC 6962,
+# calls C2 HonkVerifier.verify + ERC-8004 getSummary, and checks NEAR TDX + TLS SPKI (6/7)</code></pre>
           <pre class="terminal-block"><code><span class="terminal-prompt">$</span> ${esc(E2E_COMMAND)}
-# Expected: E2E PASSED in ~29.6s (Windows &amp; Linux)
-# C3.submit gasUsed: 1,508,072 | ERC-8004 getSummary: count=1, value=94</code></pre>
-          <pre class="terminal-block"><code><span class="terminal-prompt">$</span> ${esc(RELAYER_DOCKER_CMD)}
-# Hard memory limit: 128m | Read-only REST: /health /heads /attestation /ratings
-# Verifies witness + TEE notary cosignature + Intel TDX v4 birth quote</code></pre>
+# Expected: E2E PASSED in ~29.6s | Optional relayer: ${esc(RELAYER_DOCKER_CMD)}</code></pre>
+        </div>
+
+        <div class="kv-item" style="margin-top:12px;">
+          <div class="kv-k">Built by sidecoo — BNB Agent ID Ecosystem Context</div>
+          <div class="kv-v" style="font-size:0.82rem;color:var(--ink-secondary);">
+            Quietmark is built by <strong>sidecoo</strong> (<a href="https://sidecoo.com" target="_blank" rel="noopener noreferrer">sidecoo.com</a> · <a href="https://github.com/sidecoo/quietmark" target="_blank" rel="noopener noreferrer">github.com/sidecoo/quietmark</a>), ranked <strong>#3 in Binance Wallet's official Agent ID Pioneer Top 10</strong> (<a href="https://x.com/BinanceWallet/status/2133494766277157157" target="_blank" rel="noopener noreferrer">official announcement ↗</a>, ranked by on-chain Agent ID interactions). Quietmark addresses the structural payment-leakage bottleneck observed as BNB Agent ID &amp; ERC-8004 applications expand from free on-chain interactions into paid commercial agent services.
+          </div>
         </div>
       </section>
 
@@ -102,25 +155,25 @@ export function renderEvidenceView(container: HTMLElement): void {
 
   copyE2e.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(E2E_COMMAND);
+      await navigator.clipboard.writeText(CLI_VERIFY_CMD);
       copyE2e.textContent = "Copied!";
       window.setTimeout(() => {
-        copyE2e.textContent = "Copy E2E Command";
+        copyE2e.textContent = "Copy Live CLI Command";
       }, 1500);
     } catch {
-      copyE2e.textContent = E2E_COMMAND;
+      copyE2e.textContent = CLI_VERIFY_CMD;
     }
   });
 
   copyDocker.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(RELAYER_DOCKER_CMD);
+      await navigator.clipboard.writeText(E2E_COMMAND);
       copyDocker.textContent = "Copied!";
       window.setTimeout(() => {
-        copyDocker.textContent = "Copy Relayer Docker (128m Cap)";
+        copyDocker.textContent = "Copy Local E2E Command";
       }, 1500);
     } catch {
-      copyDocker.textContent = RELAYER_DOCKER_CMD;
+      copyDocker.textContent = E2E_COMMAND;
     }
   });
 
