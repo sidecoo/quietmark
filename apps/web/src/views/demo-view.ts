@@ -66,7 +66,7 @@ export function renderDemoView(
     const stage = PIPELINE_STAGES.find((s) => s.id === state.activeStage) ?? PIPELINE_STAGES[0]!;
     const modeBanner =
       state.mode === "replay"
-        ? `<span class="pill pill--amber"><span class="dot"></span>Verified E2E Replay · reports/D/e2e-local.log (29.6s)</span>`
+        ? `<span class="pill pill--amber"><span class="dot"></span>Testnet Replay (Chain-97 Fork · #3320→#3321, 94/100, 2.50 USDT) · reports/D/e2e-local.log</span>`
         : `<span class="pill pill--teal"><span class="dot"></span>Live Testnet / Relayer Mode · ${esc(state.relayerStatusText)}</span>`;
 
     const railHtml = PIPELINE_STAGES.map((s) => {
@@ -93,11 +93,11 @@ export function renderDemoView(
     pipelineTarget.innerHTML = `
       <div class="card-head">
         <div>
-          <h2 class="card-title">End-to-End Confidential Commerce &amp; ZK Rating Flow</h2>
-          <p class="card-desc">Inspect every transition from ERC-8004 registration to private NEAR Intents transfer, Noir UltraHonk proof, and official ERC-8004 mirror.</p>
+          <h2 class="card-title">End-to-End Confidential Commerce &amp; ZK Rating Flow (Testnet Replay Walkthrough)</h2>
+          <p class="card-desc">Step-by-step walkthrough from the reproducible Chain-97 fork E2E replay (<code>#3320 → #3321</code>, <code>2.50 USDT</code>, rating <code>94/100</code>). Distinct from the live BSC Mainnet Chain-56 rating (<code>#425330 → #425331</code>, <code>1.50 USDT</code>, <code>95/100</code>) shown above.</p>
         </div>
         <div class="btn-group">
-          <button type="button" class="btn ${state.mode === "replay" ? "btn--active" : ""}" data-mode="replay">E2E Replay (Real Log)</button>
+          <button type="button" class="btn ${state.mode === "replay" ? "btn--active" : ""}" data-mode="replay">Testnet Replay (Chain 97)</button>
           <button type="button" class="btn ${state.mode === "live" ? "btn--active" : ""}" data-mode="live">Live Testnet Mode</button>
           <button type="button" class="btn btn--primary" id="btn-play-seq">${state.playing ? "Stop Sequence" : "Play 6-Step Sequence"}</button>
         </div>
@@ -126,7 +126,7 @@ export function renderDemoView(
         <div class="diff-box diff-box--public">
           <div class="diff-title">
             <span style="color:var(--signal-teal);">Public On-Chain / Observable</span>
-            <span class="pill pill--teal">BSC + Log</span>
+            <span class="pill pill--amber pill--nowrap">Testnet Replay · Chain 97</span>
           </div>
           <ul class="diff-list">
             ${stage.publicState.map((item) => `<li>${esc(item)}</li>`).join("")}
@@ -183,10 +183,10 @@ export function renderDemoView(
       <section class="card" id="live-contracts-card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Live BSC Mainnet Deployment (Chain 56 · 3/3 Sourcify Exact Match)</h2>
-            <p class="card-desc">All three Quietmark contracts are deployed live on BNB Smart Chain Mainnet (Chain 56), source-verified on Sourcify, and wired to the official ERC-8004 v2.0.0 registries with real NEAR Intel TDX signing.</p>
+            <h2 class="card-title">Live BSC Mainnet Deployment (Chain 56 · 3/3 Sourcify Verified (match))</h2>
+            <p class="card-desc">All three Quietmark contracts are deployed live on BNB Smart Chain Mainnet (Chain 56), source-verified on Sourcify (<code>match</code>; <code>bytecode_hash = "none"</code> in <code>foundry.toml</code>), and wired to the official ERC-8004 v2.0.0 registries with real NEAR Intel TDX signing.</p>
           </div>
-          <span class="pill pill--teal"><span class="dot"></span>3/3 Mainnet &amp; Sourcify Match</span>
+          <span class="pill pill--teal pill--nowrap"><span class="dot"></span>3/3 Sourcify Verified (match)</span>
         </div>
 
         <div class="kv-grid" style="margin-bottom:12px;">
@@ -290,10 +290,10 @@ export function renderDemoView(
       <section class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Verified E2E Replay Transcript &amp; 46 BSC Assets Catalog</h2>
-            <p class="card-desc">Captured from <code>node scripts/e2e-local.mjs</code> (chain-97 fork) and live public <code>GET https://api.agentsonintents.com/v1/tokens</code> (${BSC_TOKENS_DATA.bsc_count} BSC assets of ${BSC_TOKENS_DATA.total} total).</p>
+            <h2 class="card-title">Testnet Replay Transcript (Chain-97 Fork · #3320→#3321) &amp; 46 BSC Assets Catalog</h2>
+            <p class="card-desc">Testnet replay captured from <code>node scripts/e2e-local.mjs</code> (Chain-97 Anvil fork, 94/100, 2.50 USDT — separate from Mainnet Chain-56) and live public <code>GET https://api.agentsonintents.com/v1/tokens</code> (${BSC_TOKENS_DATA.bsc_count} BSC assets of ${BSC_TOKENS_DATA.total} total).</p>
           </div>
-          <span class="pill pill--ice">${BSC_TOKENS_DATA.bsc_count} Verified BSC Assets</span>
+          <span class="pill pill--amber pill--nowrap">Testnet Replay · ${BSC_TOKENS_DATA.bsc_count} BSC Assets</span>
         </div>
 
         <div class="kv-grid" style="margin-bottom:14px;">

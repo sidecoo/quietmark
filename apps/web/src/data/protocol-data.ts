@@ -103,7 +103,7 @@ export const BSC_TOKENS_DATA = bscTokensJson as {
   readonly bsc_tokens: readonly BscTokenEntry[];
 };
 
-/** Live BSC Testnet (Chain 97) deployed contracts & on-chain head sync (Sourcify exact-match verified). */
+/** Live BSC Testnet (Chain 97) deployed contracts & on-chain head sync (Sourcify verified match). */
 export const LIVE_CHAIN97_DEPLOYMENT = {
   chainId: 97,
   network: "BSC Testnet (Chain 97)",
@@ -249,8 +249,8 @@ export const PIPELINE_STAGES = [
     id: 1,
     code: "01 / IDENTITY",
     title: "ERC-8004 Registration & Invoice Key",
-    badge: "TESTNET CHAIN 97",
-    badgeTone: "teal" as const,
+    badge: "TESTNET REPLAY · CHAIN 97",
+    badgeTone: "amber" as const,
     summary:
       "Payer A (#3320) and Payee B (#3321) hold independent identities on the official chain-97 ERC-8004 IdentityRegistry. B registers a dedicated EOA invoice key on QuietmarkRatings.",
     publicState: [
@@ -267,8 +267,8 @@ export const PIPELINE_STAGES = [
     id: 2,
     code: "02 / INVOICE",
     title: "Payee EIP-712 Invoice & Commitments",
-    badge: "OFF-CHAIN HTTP 402",
-    badgeTone: "ice" as const,
+    badge: "TESTNET REPLAY · HTTP 402",
+    badgeTone: "amber" as const,
     summary:
       "Payee B quotes the job behind HTTP 402 with an EIP-712 Invoice binding salted SHA-256 commitments Cp (recipient) and Cprice (exact asset + amount) plus minTier = T1. No C3 verifyingContract in domain makes invoices portable across deployments.",
     publicState: [
@@ -287,7 +287,7 @@ export const PIPELINE_STAGES = [
     id: 3,
     code: "03 / SETTLE",
     title: "NEAR Intents Confidential Transfer & Transparency Log",
-    badge: "SIMULATED E2E · LIVE LOG VERIFIED",
+    badge: "TESTNET REPLAY · LIVE LOG VERIFIED",
     badgeTone: "amber" as const,
     summary:
       "Payer A settles via NEAR Intents Confidential Balance with reference = sha256:R. The operator appends a 32-byte commitment entry = SHA-256(opening) to the RFC 6962 transparency log; the relayer verifies witness + TEE notary TDX attestation before relaying head to C1.",
@@ -306,8 +306,8 @@ export const PIPELINE_STAGES = [
     id: 4,
     code: "04 / PROVE",
     title: "Local Noir UltraHonk ZK Proof",
-    badge: "177,292 GATES · 745,973 GAS",
-    badgeTone: "teal" as const,
+    badge: "TESTNET REPLAY · 177,292 GATES",
+    badgeTone: "amber" as const,
     summary:
       "Payer A proves locally in Noir (nargo 1.0.0 + Barretenberg 6.0.0 UltraHonk ZK, keccak transcript) that the hidden receipt opening/terms match entry, R, Cp, Cprice, nullifier, and asset threshold ≥ minUnits[T1] — without revealing price, asset, or recipient.",
     publicState: [
@@ -324,8 +324,8 @@ export const PIPELINE_STAGES = [
     id: 5,
     code: "05 / VERIFY",
     title: "BSC QuietmarkRatings.submit()",
-    badge: "1,508,072 GAS (COLD)",
-    badgeTone: "teal" as const,
+    badge: "TESTNET REPLAY · 1,508,072 GAS",
+    badgeTone: "amber" as const,
     summary:
       "QuietmarkRatings checks a != b, different owners, !C1.frozen(), RFC 6962 inclusion, single-use nullifier & jobId, log-clock invoice-key revocation cutoff, UltraHonk proof, and Payer A's EIP-712 PaidRating signature (rating 94/100).",
     publicState: [
@@ -342,8 +342,8 @@ export const PIPELINE_STAGES = [
     id: 6,
     code: "06 / MIRROR",
     title: "Official ERC-8004 Reputation Mirror",
-    badge: "GAS-CAPPED 350K · MIRRORED",
-    badgeTone: "teal" as const,
+    badge: "TESTNET REPLAY · MIRRORED",
+    badgeTone: "amber" as const,
     summary:
       "QuietmarkRatings executes a gas-capped try/catch mirror into official ERC-8004 ReputationRegistry (tag1='quietmark-paid', tag2='T1', value=94). Even if the payee blocks mirroring via operator approval, the primary rating remains permanently stored.",
     publicState: [
@@ -372,11 +372,11 @@ export const LEAK_METRICS = [
   {
     label: "UltraHonk On-Chain Verify Gas",
     value: "745,973",
-    sub: "3.47x savings vs 2,589,684 default · single 17,136 B contract",
+    sub: "3.47x less gas vs 2,589,684 default · single 17,108 B contract",
   },
   {
     label: "BSC Mainnet & Verification Suite",
-    value: "3/3 + 269",
-    sub: "Chain-56 Sourcify Exact Match · live C3.submit + ERC-8004 mirror · 100% C3 mutations killed",
+    value: "3/3 + 273",
+    sub: "Chain-56 Sourcify verified (match) · live C3.submit + ERC-8004 mirror · 100% C3 mutations killed",
   },
 ] as const;

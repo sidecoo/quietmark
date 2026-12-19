@@ -75,8 +75,8 @@ export function renderEvidenceView(container: HTMLElement): void {
             </div>
             <div class="kpi-card">
               <div class="kpi-label">SDK, Circuit, Relayer, Verify-Core &amp; Web</div>
-              <div class="kpi-value">150 + 18 + 3 + 8</div>
-              <div class="kpi-sub">1,000-case fuzz (0 disagree) · 5,371 tampers rejected · single-file CLI 6/7 TDX</div>
+              <div class="kpi-value">150 + 18 + 5 + 10</div>
+              <div class="kpi-sub">1,000-case fuzz (0 disagree) · 5,371 tampers rejected · offline bb.js ZK + CLI 6/7 TDX</div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">C3 Mutation Testing</div>
@@ -86,7 +86,7 @@ export function renderEvidenceView(container: HTMLElement): void {
             <div class="kpi-card">
               <div class="kpi-label">Verifier Gas Optimization</div>
               <div class="kpi-value">745,973 gas</div>
-              <div class="kpi-sub">3.47× reduction vs 2,589,684 default · single 17,108 B contract</div>
+              <div class="kpi-sub">3.47× less gas vs 2,589,684 default · single 17,108 B contract</div>
             </div>
           </div>
         </div>

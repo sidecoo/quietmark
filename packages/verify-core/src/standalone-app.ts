@@ -59,7 +59,7 @@ function render(): void {
   const zkDetail =
     liveResult !== null
       ? liveResult.c2HonkVerifyOk
-        ? `Verified TRUE by live BSC C2 HonkVerifier (${shortHex(b.contracts.c2HonkVerifier, 10, 6)}, Sourcify exact match) via ${liveResult.rpcHost} over 11 recomputed public inputs (tier T${b.rating.tier}).`
+        ? `Verified TRUE by live BSC C2 HonkVerifier (${shortHex(b.contracts.c2HonkVerifier, 10, 6)}, Sourcify verified (match)) via ${liveResult.rpcHost} over 11 recomputed public inputs (tier T${b.rating.tier}).`
         : `REJECTED by live BSC C2 HonkVerifier (${shortHex(b.contracts.c2HonkVerifier, 10, 6)}) via ${liveResult.rpcHost} — proof bytes or recomputed public inputs are invalid!`
       : r.checks.zkProof.detail;
 
@@ -78,6 +78,32 @@ function render(): void {
 
   const bscBase = b.chainId === 56 ? "https://bscscan.com" : "https://testnet.bscscan.com";
   const tierLabel = TIER_LABELS[b.rating.tier] ?? `T${b.rating.tier}`;
+
+  const anyInvalid =
+    r.checks.witness.status === "INVALID" ||
+    r.checks.inclusion.status === "INVALID" ||
+    r.checks.bindingsAndEip712.status === "INVALID" ||
+    zkStatus === "INVALID" ||
+    anchorStatus === "INVALID";
+  const allVerifiedLive =
+    !anyInvalid &&
+    r.checks.witness.status === "VALID" &&
+    r.checks.inclusion.status === "VALID" &&
+    r.checks.bindingsAndEip712.status === "VALID" &&
+    (zkStatus === "VALID" || zkStatus === "VERIFIED_LIVE") &&
+    anchorStatus === "VERIFIED_LIVE";
+  const claimBoxClass = anyInvalid ? "box-bad" : allVerifiedLive ? "box-ok" : "box-warn";
+  const claimPillClass = anyInvalid ? "bad" : allVerifiedLive ? "good" : "warn";
+  const claimPillText = anyInvalid
+    ? "FAILED"
+    : allVerifiedLive
+      ? "VERIFIED"
+      : "PARTIAL · ZK NOT CHECKED";
+  const claimHeading = anyInvalid
+    ? "Verification Failed (Tampered or Incomplete)"
+    : allVerifiedLive
+      ? "Cryptographically Verified (Assuming Witness & NEAR TEE)"
+      : "Partially Checked Offline — ZK Requires Live RPC or Local CLI";
 
   root.innerHTML = `
     <header class="hdr">
@@ -123,11 +149,14 @@ function render(): void {
       </div>
 
       <div class="split">
-        <div class="box box-ok">
-          <h3>Proven Mathematically</h3>
+        <div class="box ${claimBoxClass}">
+          <div class="row between" style="margin-bottom:8px;">
+            <h3 style="margin:0;">${esc(claimHeading)}</h3>
+            <span class="pill ${claimPillClass}">${esc(claimPillText)}</span>
+          </div>
           <ul>
             <li>Payment settled via NEAR Intents Confidential Transfer and committed to witnessed log leaf <code>#${esc(b.rating.leafIndex)}</code></li>
-            <li>Amount meets <strong>${esc(tierLabel)}</strong> in one of 5 USD stablecoins</li>
+            <li>Amount meets <strong>${esc(tierLabel)}</strong> in one of 5 USD stablecoins${allVerifiedLive ? "" : " <em>(ZK proof pending live BSC C2 or local bb.js CLI check)</em>"}</li>
             <li>Invoice &amp; PaidRating signed by NEAR TEE native EVM keys (<code>${esc(shortHex(r.recoveredInvoiceSigner, 10, 6))}</code> / <code>${esc(shortHex(r.recoveredRatingSigner, 10, 6))}</code>)</li>
             <li>Single-use nullifier <code>${esc(shortHex(b.rating.nullifier, 10, 6))}</code> prevents replay</li>
           </ul>

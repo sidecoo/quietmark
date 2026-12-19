@@ -19,6 +19,7 @@ await esbuild.build({
   format: "esm",
   target: "node24",
   minify: true,
+  external: ["@aztec-foundation/bb.js"],
   outfile: outFile,
   banner: {
     js: 'import { createRequire as __qmCreateRequire } from "node:module"; const require = __qmCreateRequire(import.meta.url);',

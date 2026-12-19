@@ -67,7 +67,7 @@ export function renderVerifyView(container: HTMLElement): { triggerLiveVerify: (
     const zkDetail =
       liveResult !== null
         ? liveResult.c2HonkVerifyOk
-          ? `Verified TRUE by live BSC C2 HonkVerifier (${shortHex(b.contracts.c2HonkVerifier, 10, 6)}, Sourcify match) via ${liveResult.rpcHost} over 11 recomputed public inputs (tier T${b.rating.tier}).`
+          ? `Verified TRUE by live BSC C2 HonkVerifier (${shortHex(b.contracts.c2HonkVerifier, 10, 6)}, Sourcify verified (match)) via ${liveResult.rpcHost} over 11 recomputed public inputs (tier T${b.rating.tier}).`
           : `REJECTED by live BSC C2 HonkVerifier (${shortHex(b.contracts.c2HonkVerifier, 10, 6)}) via ${liveResult.rpcHost} — tampered proof or public inputs.`
         : r.checks.zkProof.detail;
 
@@ -84,22 +84,59 @@ export function renderVerifyView(container: HTMLElement): { triggerLiveVerify: (
           ? `RPC error (falling back to offline bundle): ${liveError}`
           : r.checks.anchor.detail;
 
+    const anyInvalid =
+      r.checks.witness.status === "INVALID" ||
+      r.checks.inclusion.status === "INVALID" ||
+      r.checks.bindingsAndEip712.status === "INVALID" ||
+      zkStatus === "INVALID" ||
+      anchorStatus === "INVALID";
+    const allVerified =
+      !anyInvalid &&
+      r.checks.witness.status === "VALID" &&
+      r.checks.inclusion.status === "VALID" &&
+      r.checks.bindingsAndEip712.status === "VALID" &&
+      (zkStatus === "VALID" || zkStatus === "VERIFIED_LIVE") &&
+      anchorStatus === "VERIFIED_LIVE";
+    const claimBorderColor = anyInvalid
+      ? "var(--signal-crimson)"
+      : allVerified
+        ? "var(--signal-teal)"
+        : "var(--signal-amber)";
+    const claimHeadingColor = anyInvalid
+      ? "var(--signal-crimson)"
+      : allVerified
+        ? "var(--signal-teal)"
+        : "var(--signal-amber)";
+    const claimHeadingText = anyInvalid
+      ? "Verification Failed (Tampered or Incomplete Bundle)"
+      : allVerified
+        ? "Cryptographically Verified (Assuming Witness & NEAR TEE)"
+        : "Partially Checked Offline — ZK Proof Pending (Assuming Witness & NEAR TEE)";
+    const claimPillTone = anyInvalid ? "crimson" : allVerified ? "teal" : "amber";
+    const claimPillText = anyInvalid
+      ? "Failed"
+      : allVerified
+        ? "Verified"
+        : "Partial · ZK Not Checked";
+
     const c1Badge = liveResult
       ? liveResult.c1InclusionOk && liveResult.c1HeadMatch
         ? `<span class="pill pill--teal"><span class="dot"></span>C1 Log Verified Live</span>`
         : `<span class="pill pill--crimson">C1 Check Failed</span>`
-      : `<span class="pill pill--amber">C1 Offline Inclusion OK</span>`;
+      : r.checks.inclusion.status === "VALID" && r.checks.witness.status === "VALID"
+        ? `<span class="pill pill--amber">C1 Offline Inclusion OK</span>`
+        : `<span class="pill pill--crimson">C1 Offline Check Failed</span>`;
 
     const c2Badge = liveResult
       ? liveResult.c2HonkVerifyOk
         ? `<span class="pill pill--teal"><span class="dot"></span>C2 UltraHonk ZK Verified Live</span>`
         : `<span class="pill pill--crimson">C2 ZK Rejected</span>`
-      : `<span class="pill pill--ice">C2 ZK: Click Verify Live</span>`;
+      : `<span class="pill pill--amber">C2 ZK: Partial (Click Verify Live)</span>`;
 
     const ercBadge = liveResult
-      ? liveResult.c3Mirrored && liveResult.erc8004Count > 0
+      ? liveResult.c3Mirrored && liveResult.erc8004Count > 0 && liveResult.allOk
         ? `<span class="pill pill--teal"><span class="dot"></span>ERC-8004 Mirrored Live (${liveResult.erc8004SummaryValue}/100)</span>`
-        : `<span class="pill pill--crimson">ERC-8004 Mirror Failed</span>`
+        : `<span class="pill pill--crimson">ERC-8004 / Anchor Failed</span>`
       : `<span class="pill pill--amber">ERC-8004: Click Verify Live</span>`;
 
     container.innerHTML = `
@@ -129,13 +166,13 @@ export function renderVerifyView(container: HTMLElement): { triggerLiveVerify: (
           </div>
 
           <div class="split-grid">
-            <div class="diff-box diff-box--public">
+            <div class="diff-box diff-box--public" style="border-left-color:${claimBorderColor};">
               <div class="diff-title">
-                <span style="color:var(--signal-teal);">Proven Mathematically (Public &amp; On-Chain)</span>
-                <span class="pill pill--teal">Verified</span>
+                <span style="color:${claimHeadingColor};">${esc(claimHeadingText)}</span>
+                <span class="pill pill--${claimPillTone} pill--nowrap">${esc(claimPillText)}</span>
               </div>
               <ul class="diff-list">
-                <li><strong>Payment Tier:</strong> ${esc(tierLabel)} in one of 5 USD stablecoins (exact amount hidden)</li>
+                <li><strong>Payment Tier:</strong> ${esc(tierLabel)} in one of 5 USD stablecoins (exact amount hidden${allVerified ? "" : "; ZK proof requires live BSC C2 or local bb.js CLI verification"})</li>
                 <li><strong>NEAR Confidential Settlement:</strong> Committed in witnessed RFC 6962 log at leaf <code>#${esc(b.rating.leafIndex)}</code> (head size <code>${esc(b.head.size)}</code>)</li>
                 <li><strong>NEAR TEE Native Signers:</strong> Invoice by <code>${esc(shortHex(r.recoveredInvoiceSigner ?? "", 10, 6))}</code> · PaidRating by <code>${esc(shortHex(r.recoveredRatingSigner ?? "", 10, 6))}</code></li>
                 <li><strong>Anti-Replay &amp; Mirror:</strong> Single-use nullifier <code>${esc(shortHex(b.rating.nullifier, 10, 6))}</code> · Mirrored to BSC Mainnet ERC-8004 (<code>tag1="quietmark-paid"</code>, <code>tag2="T${esc(b.rating.tier)}"</code>)</li>

@@ -1,5 +1,6 @@
 import path from "node:path";
 import fs from "node:fs";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
@@ -19,12 +20,49 @@ const built = await esbuild.build({
 });
 
 const jsCode = built.outputFiles[0].text.replace(/<\/script>/gi, "<\\/script>");
+const scriptSha256 = crypto.createHash("sha256").update(jsCode, "utf8").digest("base64");
+
+const RPC_AND_TEE_ORIGINS = [
+  "https://bsc-dataseed.binance.org",
+  "https://bsc-rpc.publicnode.com",
+  "https://bsc-dataseed1.defibit.io",
+  "https://bsc-testnet-rpc.publicnode.com",
+  "https://data-seed-prebsc-1-s1.binance.org:8545",
+  "https://api.agentsonintents.com",
+].join(" ");
+
+const verifyMetaCsp = [
+  "default-src 'none'",
+  `script-src 'sha256-${scriptSha256}'`,
+  "style-src 'unsafe-inline'",
+  "img-src 'self' data:",
+  `connect-src ${RPC_AND_TEE_ORIGINS}`,
+  "base-uri 'none'",
+  "form-action 'none'",
+  "object-src 'none'",
+].join("; ");
+
+const verifyHeaderCsp = `${verifyMetaCsp}; frame-ancestors 'none'`;
+
+const appHeaderCsp = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  `connect-src 'self' ${RPC_AND_TEE_ORIGINS} http://127.0.0.1:* http://localhost:*`,
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+].join("; ");
 
 const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="${verifyMetaCsp}" />
 <title>Quietmark — Standalone Offline & Live Verifier</title>
 <style>
   :root{--bg:#0b0f14;--card:#121821;--ink:#e7edf5;--muted:#8fa0b5;--line:#243040;--ok:#1ec28b;--ok-bg:#0d2922;--bad:#ef5350;--bad-bg:#311417;--warn:#f0b429;--warn-bg:#2d240f;--accent:#2dd4bf}
@@ -51,13 +89,16 @@ const html = `<!doctype html>
   .btn.active{border-color:var(--accent);color:var(--accent)}
   .btn.danger{border-color:var(--bad);background:var(--bad-bg);color:#ffd7d6}
   .btn:disabled{opacity:.5;cursor:default}
-  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap;flex-shrink:0}
   .pill.good{background:var(--ok-bg);color:var(--ok);border-color:#1c6b53}
+  .pill.bad{background:var(--bad-bg);color:#ff8a80;border-color:#a5302d}
   .pill.warn{background:var(--warn-bg);color:var(--warn);border-color:#785b17}
   .pill.neutral{background:#17202b;color:var(--muted)}
   .split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
   .box{border-radius:10px;padding:12px 14px;border:1px solid var(--line)}
   .box-ok{background:#0c1e1b;border-color:#194e40}
+  .box-warn{background:#221c0d;border-color:#785b17}
+  .box-bad{background:#2a1114;border-color:#a5302d}
   .box-hide{background:#1a1610;border-color:#5b4518}
   .box ul{margin:0;padding-left:18px;font-size:13px}
   .box li{margin:4px 0}
@@ -93,4 +134,25 @@ const outDir = path.join(rootDir, "apps/web/public");
 fs.mkdirSync(outDir, { recursive: true });
 const outFile = path.join(outDir, "verify.html");
 fs.writeFileSync(outFile, html, "utf8");
-console.log(`Built standalone zero-CDN offline verifier: ${outFile} (${(Buffer.byteLength(html) / 1024).toFixed(1)} KB)`);
+
+const headersContent = `/*
+  Content-Security-Policy: ${appHeaderCsp}
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/verify.html
+  Content-Security-Policy: ${verifyHeaderCsp}
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+`;
+const headersFile = path.join(outDir, "_headers");
+fs.writeFileSync(headersFile, headersContent, "utf8");
+
+console.log(
+  `Built standalone zero-CDN offline verifier: ${outFile} (${(Buffer.byteLength(html) / 1024).toFixed(1)} KB, script sha256-${scriptSha256})`,
+);
+console.log(`Updated Cloudflare Pages security headers: ${headersFile}`);

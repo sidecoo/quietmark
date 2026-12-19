@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -333,5 +334,26 @@ describe("Web Console Cryptography, Security & Data Integrity", () => {
     const badProof = await verifyBundleOffline(MAINNET_CHAIN56_BUNDLE, { tamper: "proof" });
     expect(badProof.recomputedPublicInputs).toHaveLength(11);
     expect(badProof.checks.zkProof.status).toBe("NOT_CHECKED");
+  });
+
+  it("enforces strict CSP on index.html, verify.html, and _headers with matching inline script SHA-256", () => {
+    const indexHtml = readFileSync(resolve(REPO_ROOT, "apps/web/index.html"), "utf8");
+    const verifyHtml = readFileSync(resolve(REPO_ROOT, "apps/web/public/verify.html"), "utf8");
+    const headers = readFileSync(resolve(REPO_ROOT, "apps/web/public/_headers"), "utf8");
+
+    expect(indexHtml).toContain('http-equiv="Content-Security-Policy"');
+    expect(indexHtml).toContain("script-src 'self'");
+    expect(indexHtml).toContain("https://bsc-dataseed.binance.org");
+    expect(indexHtml).toContain("https://api.agentsonintents.com");
+
+    const scriptMatch = verifyHtml.match(/<script>([\s\S]*)<\/script>/);
+    expect(scriptMatch).not.toBeNull();
+    const expectedHash = `sha256-${createHash("sha256").update(scriptMatch![1]!, "utf8").digest("base64")}`;
+
+    expect(verifyHtml).toContain(`script-src '${expectedHash}'`);
+    expect(headers).toContain("Content-Security-Policy:");
+    expect(headers).toContain(`script-src '${expectedHash}'`);
+    expect(headers).toContain("X-Frame-Options: DENY");
+    expect(headers).toContain("X-Content-Type-Options: nosniff");
   });
 });

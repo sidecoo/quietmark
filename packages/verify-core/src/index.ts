@@ -20,6 +20,63 @@ export const DEFAULT_ORIGIN = "api.agentsonintents.com/log";
 export const DEFAULT_WITNESS_KEY =
   "0x598165a18b588f504e159c0e2573d73983ae22bf15cf80d36902276d63a11101" as const;
 
+export const CANONICAL_MAINNET_CONTRACTS = {
+  c1WitnessedLogClient: "0xC435985a254B6B8cB1925780416302bcBA151EA6" as Hex,
+  c2HonkVerifier: "0xaaaDDdbAFE81CF2A7f2e3D69710a2D5EA6c1539a" as Hex,
+  c3QuietmarkRatings: "0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2" as Hex,
+  erc8004Identity: "0x8004A169FB4a3325136eb29fA0ceB6D2e539a432" as Hex,
+  erc8004Reputation: "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63" as Hex,
+} as const;
+
+export const CANONICAL_TESTNET_CONTRACTS = {
+  c1WitnessedLogClient: "0x991f9bb0CD8136f4681cee4f3344D032Af49cDee" as Hex,
+  c2HonkVerifier: "0x8fEBeAB13E3B26b70cD12CbB59bcD29D6648Be5a" as Hex,
+  c3QuietmarkRatings: "0x16d5d261e5A3901f0A58479497eE2380536712dF" as Hex,
+  erc8004Identity: "0x8004A818BFB912233c491871b3d84c89A494BD9e" as Hex,
+  erc8004Reputation: "0x8004B663056A597Dffe9eCcC1965A193B7388713" as Hex,
+} as const;
+
+export function matchesCanonicalContracts(
+  chainId: number,
+  contracts: QuietmarkProofBundle["contracts"],
+): { ok: boolean; detail: string } {
+  const expected =
+    chainId === 56
+      ? CANONICAL_MAINNET_CONTRACTS
+      : chainId === 97
+        ? CANONICAL_TESTNET_CONTRACTS
+        : null;
+  if (!expected) {
+    return { ok: false, detail: `Unsupported chainId ${chainId} (no canonical Quietmark deployment)` };
+  }
+  const mismatches: string[] = [];
+  if (contracts.c1WitnessedLogClient.toLowerCase() !== expected.c1WitnessedLogClient.toLowerCase()) {
+    mismatches.push(`C1=${contracts.c1WitnessedLogClient} != ${expected.c1WitnessedLogClient}`);
+  }
+  if (contracts.c2HonkVerifier.toLowerCase() !== expected.c2HonkVerifier.toLowerCase()) {
+    mismatches.push(`C2=${contracts.c2HonkVerifier} != ${expected.c2HonkVerifier}`);
+  }
+  if (contracts.c3QuietmarkRatings.toLowerCase() !== expected.c3QuietmarkRatings.toLowerCase()) {
+    mismatches.push(`C3=${contracts.c3QuietmarkRatings} != ${expected.c3QuietmarkRatings}`);
+  }
+  if (contracts.erc8004Identity.toLowerCase() !== expected.erc8004Identity.toLowerCase()) {
+    mismatches.push(`Identity=${contracts.erc8004Identity} != ${expected.erc8004Identity}`);
+  }
+  if (contracts.erc8004Reputation.toLowerCase() !== expected.erc8004Reputation.toLowerCase()) {
+    mismatches.push(`Reputation=${contracts.erc8004Reputation} != ${expected.erc8004Reputation}`);
+  }
+  if (mismatches.length > 0) {
+    return {
+      ok: false,
+      detail: `Non-canonical Chain-${chainId} contract address(es): ${mismatches.join("; ")}`,
+    };
+  }
+  return {
+    ok: true,
+    detail: `All 5 Chain-${chainId} contract addresses match canonical Quietmark deployment.`,
+  };
+}
+
 export const BSC_MAINNET_RPCS = [
   "https://bsc-dataseed.binance.org",
   "https://bsc-rpc.publicnode.com",
@@ -472,15 +529,27 @@ export async function verifyBundleOffline(
   rawBundle: QuietmarkProofBundle,
   options?: {
     tamper?: TamperMode;
+    allowCustomContracts?: boolean;
     verifyZkFn?: (proofBytes: Uint8Array, publicInputs: Hex[]) => Promise<{ verified: boolean; elapsedMs: number; mode: string }>;
   },
 ): Promise<CoreVerificationReport> {
   const tamperMode = options?.tamper ?? "none";
+  const allowCustom = options?.allowCustomContracts === true;
   const b = applyTamper(rawBundle, tamperMode);
 
-  // 1. Witness Ed25519 check
+  // 1. Witness Ed25519 check (fail-closed: missing witness sig/nonce or non-canonical witness key is INVALID)
   let witnessCheck: CoreVerificationReport["checks"]["witness"];
-  if (b.head.nonce && b.head.witnessSig) {
+  const witnessKeyMismatch =
+    !allowCustom &&
+    (b.chainId === 56 || b.chainId === 97) &&
+    b.witnessKey.toLowerCase() !== DEFAULT_WITNESS_KEY.toLowerCase();
+  if (witnessKeyMismatch) {
+    witnessCheck = {
+      status: "INVALID",
+      detail: `Untrusted witness key ${b.witnessKey.slice(0, 14)}… != canonical ${DEFAULT_WITNESS_KEY.slice(0, 14)}…`,
+      trustNote: `Canonical witness key is ${DEFAULT_WITNESS_KEY.slice(0, 14)}… (use --allow-custom-contracts for non-canonical test deployments).`,
+    };
+  } else if (b.head.nonce && b.head.witnessSig) {
     const wRes = verifyWitnessEd25519({
       origin: b.origin,
       witnessKeyHex: b.witnessKey,
@@ -496,8 +565,9 @@ export async function verifyBundleOffline(
     };
   } else {
     witnessCheck = {
-      status: "NOT_CHECKED",
-      detail: "Bundle omits witness nonce/signature (fetch from submitHead tx or live anchor check).",
+      status: "INVALID",
+      detail:
+        "Missing required witness nonce or Ed25519 signature (fail-closed; include head.nonce + head.witnessSig or pass --head-tx).",
       trustNote: `Pinned witness key ${b.witnessKey.slice(0, 14)}….`,
     };
   }
@@ -554,20 +624,33 @@ export async function verifyBundleOffline(
   let recoveredInvoiceSigner: Hex | null = null;
   let recoveredRatingSigner: Hex | null = null;
   const bindingErrors: string[] = [];
+  const isHexAddress = (v: string | undefined): v is Hex =>
+    typeof v === "string" && /^0x[0-9a-fA-F]{40}$/.test(v) && !/^0x0{40}$/.test(v);
+
+  if (!allowCustom) {
+    const canon = matchesCanonicalContracts(b.chainId, b.contracts);
+    if (!canon.ok) bindingErrors.push(canon.detail);
+  }
   if (b.rating.a === b.rating.b) bindingErrors.push("Self-rating (a == b)");
   if (b.rating.tier < b.rating.minTier) bindingErrors.push(`tier T${b.rating.tier} < minTier T${b.rating.minTier}`);
   if (b.rating.rating < 0 || b.rating.rating > 100) bindingErrors.push(`rating ${b.rating.rating} out of [0,100]`);
   if (fromHex(b.rating.proof).length !== 9536) {
     bindingErrors.push(`proof length ${fromHex(b.rating.proof).length} != 9536 B`);
   }
+  if (!isHexAddress(b.rating.invoiceSignerTeeEvm)) {
+    bindingErrors.push("Missing or invalid required expected invoice signer (invoiceSignerTeeEvm)");
+  }
+  if (!isHexAddress(b.rating.ratingSignerTeeEvm)) {
+    bindingErrors.push("Missing or invalid required expected rating signer (ratingSignerTeeEvm)");
+  }
   try {
     recoveredInvoiceSigner = await recoverAddress({ hash: invDigest, signature: b.rating.invoiceSig });
     if (
-      b.rating.invoiceSignerTeeEvm &&
+      isHexAddress(b.rating.invoiceSignerTeeEvm) &&
       recoveredInvoiceSigner.toLowerCase() !== b.rating.invoiceSignerTeeEvm.toLowerCase()
     ) {
       bindingErrors.push(
-        `Invoice signer mismatch (recovered ${recoveredInvoiceSigner.slice(0, 12)}… != expected TEE ${b.rating.invoiceSignerTeeEvm.slice(0, 12)}…)`,
+        `Invoice signer mismatch (recovered ${recoveredInvoiceSigner.slice(0, 12)}… != expected ${b.rating.invoiceSignerTeeEvm.slice(0, 12)}…)`,
       );
     }
   } catch (e) {
@@ -576,11 +659,11 @@ export async function verifyBundleOffline(
   try {
     recoveredRatingSigner = await recoverAddress({ hash: rateDigest, signature: b.rating.ratingSig });
     if (
-      b.rating.ratingSignerTeeEvm &&
+      isHexAddress(b.rating.ratingSignerTeeEvm) &&
       recoveredRatingSigner.toLowerCase() !== b.rating.ratingSignerTeeEvm.toLowerCase()
     ) {
       bindingErrors.push(
-        `PaidRating signer mismatch (recovered ${recoveredRatingSigner.slice(0, 12)}… != expected TEE ${b.rating.ratingSignerTeeEvm.slice(0, 12)}…)`,
+        `PaidRating signer mismatch (recovered ${recoveredRatingSigner.slice(0, 12)}… != expected ${b.rating.ratingSignerTeeEvm.slice(0, 12)}…)`,
       );
     }
   } catch (e) {
@@ -752,6 +835,28 @@ export const C3_ABI = [
   { type: "function", name: "honkVerifier", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "address" }] },
   { type: "function", name: "identity", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "address" }] },
   { type: "function", name: "reputation", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "address" }] },
+  {
+    type: "function",
+    name: "invoiceKey",
+    stateMutability: "view",
+    inputs: [
+      { name: "b", type: "uint256" },
+      { name: "key", type: "address" },
+    ],
+    outputs: [
+      {
+        name: "",
+        type: "tuple",
+        components: [
+          { name: "registered", type: "bool" },
+          { name: "revoked", type: "bool" },
+          { name: "addedAt", type: "uint64" },
+          { name: "revokedAt", type: "uint64" },
+          { name: "addedByOwner", type: "address" },
+        ],
+      },
+    ],
+  },
   { type: "function", name: "ratingCount", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "uint256" }] },
   {
     type: "function",
@@ -899,6 +1004,9 @@ async function ethCallDecode(
 
 export interface LiveAnchorVerificationResult {
   rpcHost: string;
+  canonicalContractsMatch: boolean;
+  c3WiringMatch: boolean;
+  signersAuthorizedOnChain: boolean;
   c1WitnessKeyMatch: boolean;
   c1HeadMatch: boolean;
   c1InclusionOk: boolean;
@@ -915,13 +1023,86 @@ export interface LiveAnchorVerificationResult {
 export async function verifyBundleLiveOnChain(
   bundle: QuietmarkProofBundle,
   recomputedPublicInputs: readonly Hex[],
-  rpcs?: readonly string[],
+  rpcsOrOptions?: readonly string[] | { rpcs?: readonly string[]; allowCustomContracts?: boolean },
 ): Promise<LiveAnchorVerificationResult> {
-  const rpcList = rpcs ?? (bundle.chainId === 56 ? BSC_MAINNET_RPCS : BSC_TESTNET_RPCS);
-  const { c1WitnessedLogClient: c1, c2HonkVerifier: c2, c3QuietmarkRatings: c3, erc8004Reputation: rep } =
-    bundle.contracts;
+  const opts: { rpcs?: readonly string[]; allowCustomContracts?: boolean } = Array.isArray(rpcsOrOptions)
+    ? { rpcs: rpcsOrOptions }
+    : ((rpcsOrOptions as { rpcs?: readonly string[]; allowCustomContracts?: boolean } | undefined) ?? {});
+  const allowCustom = opts.allowCustomContracts === true;
+  const rpcList = opts.rpcs ?? (bundle.chainId === 56 ? BSC_MAINNET_RPCS : BSC_TESTNET_RPCS);
+  const {
+    c1WitnessedLogClient: c1,
+    c2HonkVerifier: c2,
+    c3QuietmarkRatings: c3,
+    erc8004Identity: idReg,
+    erc8004Reputation: rep,
+  } = bundle.contracts;
 
-  const [wkRes, headRes, incRes, c2Res, idByNullRes, ercRes] = await Promise.all([
+  const canonCheck = matchesCanonicalContracts(bundle.chainId, bundle.contracts);
+  const canonicalContractsMatch = canonCheck.ok;
+
+  if (!allowCustom && !canonicalContractsMatch) {
+    return {
+      rpcHost: "blocked-non-canonical",
+      canonicalContractsMatch: false,
+      c3WiringMatch: false,
+      signersAuthorizedOnChain: false,
+      c1WitnessKeyMatch: false,
+      c1HeadMatch: false,
+      c1InclusionOk: false,
+      c2HonkVerifyOk: false,
+      c3StoredMatch: false,
+      c3Mirrored: false,
+      erc8004Count: 0,
+      erc8004SummaryValue: 0,
+      allOk: false,
+      detail: `BLOCKED: ${canonCheck.detail} (pass --allow-custom-contracts to test non-canonical deployments)`,
+    };
+  }
+
+  // Recompute EIP-712 signers to verify on-chain authorization (never trust JSON-only signer addresses)
+  const invDigest = computeInvoiceDigest({
+    chainId: bundle.chainId,
+    identityRegistry: idReg,
+    a: bundle.rating.a,
+    b: bundle.rating.b,
+    jobId: bundle.rating.jobId,
+    Cp: bundle.rating.Cp,
+    Cprice: bundle.rating.Cprice,
+    minTier: bundle.rating.minTier,
+  });
+  const rateDigest = computePaidRatingDigest({
+    chainId: bundle.chainId,
+    verifyingContract: c3,
+    a: bundle.rating.a,
+    b: bundle.rating.b,
+    jobId: bundle.rating.jobId,
+    invoiceDigest: invDigest,
+    nullifier: bundle.rating.nullifier,
+    tier: bundle.rating.tier,
+    rating: bundle.rating.rating,
+    deadline: bundle.rating.deadline,
+  });
+  const [recInvSigner, recRateSigner] = await Promise.all([
+    recoverAddress({ hash: invDigest, signature: bundle.rating.invoiceSig }).catch(() => null),
+    recoverAddress({ hash: rateDigest, signature: bundle.rating.ratingSig }).catch(() => null),
+  ]);
+
+  const [
+    wkRes,
+    headRes,
+    incRes,
+    c2Res,
+    idByNullRes,
+    ercRes,
+    c3LogRes,
+    c3HonkRes,
+    c3IdRes,
+    c3RepRes,
+    invKeyRes,
+    rateAuthRes,
+    agentWalletRes,
+  ] = await Promise.all([
     ethCallDecode(rpcList, c1, C1_ABI, "WITNESS_KEY"),
     ethCallDecode(rpcList, c1, C1_ABI, "head", [BigInt(bundle.head.headIndex)]),
     ethCallDecode(rpcList, c1, C1_ABI, "verifyInclusion", [
@@ -941,9 +1122,44 @@ export async function verifyBundleLiveOnChain(
       "quietmark-paid",
       TIER_TAGS[bundle.rating.tier] ?? "T1",
     ]),
+    ethCallDecode(rpcList, c3, C3_ABI, "logClient"),
+    ethCallDecode(rpcList, c3, C3_ABI, "honkVerifier"),
+    ethCallDecode(rpcList, c3, C3_ABI, "identity"),
+    ethCallDecode(rpcList, c3, C3_ABI, "reputation"),
+    recInvSigner
+      ? ethCallDecode(rpcList, c3, C3_ABI, "invoiceKey", [BigInt(bundle.rating.b), recInvSigner]).catch(() => ({
+          decoded: { registered: false },
+        }))
+      : Promise.resolve({ decoded: { registered: false } }),
+    recRateSigner
+      ? ethCallDecode(rpcList, idReg, ERC8004_ABI, "isAuthorizedOrOwner", [recRateSigner, BigInt(bundle.rating.a)]).catch(
+          () => ({ decoded: false }),
+        )
+      : Promise.resolve({ decoded: false }),
+    recRateSigner
+      ? ethCallDecode(rpcList, idReg, ERC8004_ABI, "getAgentWallet", [BigInt(bundle.rating.a)]).catch(() => ({
+          decoded: "0x0000000000000000000000000000000000000000",
+        }))
+      : Promise.resolve({ decoded: "0x0000000000000000000000000000000000000000" }),
   ]);
 
-  const c1WitnessKeyMatch = String(wkRes.decoded).toLowerCase() === bundle.witnessKey.toLowerCase();
+  const c3WiringMatch =
+    String(c3LogRes.decoded).toLowerCase() === c1.toLowerCase() &&
+    String(c3HonkRes.decoded).toLowerCase() === c2.toLowerCase() &&
+    String(c3IdRes.decoded).toLowerCase() === idReg.toLowerCase() &&
+    String(c3RepRes.decoded).toLowerCase() === rep.toLowerCase();
+
+  const invRegistered = Boolean((invKeyRes.decoded as { registered?: boolean })?.registered);
+  const rateAuthorized =
+    Boolean(rateAuthRes.decoded) ||
+    (recRateSigner !== null &&
+      String(agentWalletRes.decoded).toLowerCase() === recRateSigner.toLowerCase() &&
+      !/^0x0{40}$/.test(String(agentWalletRes.decoded)));
+  const signersAuthorizedOnChain = invRegistered && rateAuthorized;
+
+  const c1WitnessKeyMatch =
+    String(wkRes.decoded).toLowerCase() === bundle.witnessKey.toLowerCase() &&
+    (allowCustom || String(wkRes.decoded).toLowerCase() === DEFAULT_WITNESS_KEY.toLowerCase());
   const [onSize, onRoot] = headRes.decoded as [bigint, Hex, bigint];
   const c1HeadMatch = Number(onSize) === bundle.head.size && onRoot.toLowerCase() === bundle.head.root.toLowerCase();
   const c1InclusionOk = Boolean(incRes.decoded);
@@ -972,10 +1188,23 @@ export async function verifyBundleLiveOnChain(
   }
 
   const [ercCount, ercVal] = ercRes.decoded as [bigint, bigint, number];
-  const allOk = c1WitnessKeyMatch && c1HeadMatch && c1InclusionOk && c2HonkVerifyOk && c3StoredMatch && c3Mirrored && Number(ercCount) > 0;
+  const allOk =
+    (allowCustom || canonicalContractsMatch) &&
+    c3WiringMatch &&
+    signersAuthorizedOnChain &&
+    c1WitnessKeyMatch &&
+    c1HeadMatch &&
+    c1InclusionOk &&
+    c2HonkVerifyOk &&
+    c3StoredMatch &&
+    c3Mirrored &&
+    Number(ercCount) > 0;
 
   return {
     rpcHost: headRes.rpcHost,
+    canonicalContractsMatch,
+    c3WiringMatch,
+    signersAuthorizedOnChain,
     c1WitnessKeyMatch,
     c1HeadMatch,
     c1InclusionOk,
@@ -985,7 +1214,7 @@ export async function verifyBundleLiveOnChain(
     erc8004Count: Number(ercCount),
     erc8004SummaryValue: Number(ercVal),
     allOk,
-    detail: `RPC ${headRes.rpcHost}: C1(key=${c1WitnessKeyMatch},head=${c1HeadMatch},inc=${c1InclusionOk}) · C2.verify=${c2HonkVerifyOk} · C3(stored=${c3StoredMatch},mirrored=${c3Mirrored}) · ERC-8004(count=${Number(ercCount)},val=${Number(ercVal)},tag2=${TIER_TAGS[bundle.rating.tier]})`,
+    detail: `RPC ${headRes.rpcHost}: Canonical=${canonicalContractsMatch} · C3Wiring=${c3WiringMatch} · SignersAuth=${signersAuthorizedOnChain} · C1(key=${c1WitnessKeyMatch},head=${c1HeadMatch},inc=${c1InclusionOk}) · C2.verify=${c2HonkVerifyOk} · C3(stored=${c3StoredMatch},mirrored=${c3Mirrored}) · ERC-8004(count=${Number(ercCount)},val=${Number(ercVal)},tag2=${TIER_TAGS[bundle.rating.tier]})`,
   };
 }
 
@@ -998,8 +1227,10 @@ export async function fetchBundleFromTxHash(params: {
   submitHeadTxHash?: Hex;
   chainId?: number;
   rpcs?: readonly string[];
+  allowCustomContracts?: boolean;
 }): Promise<{ bundle: QuietmarkProofBundle; rpcHost: string }> {
   const chainId = params.chainId ?? 56;
+  const allowCustom = params.allowCustomContracts === true;
   const rpcs = params.rpcs ?? (chainId === 56 ? BSC_MAINNET_RPCS : BSC_TESTNET_RPCS);
 
   const { result: tx, rpcHost } = await rpcCallWithFallback<{
@@ -1011,6 +1242,19 @@ export async function fetchBundleFromTxHash(params: {
     throw new Error(`Transaction ${params.submitTxHash} not found on chain ${chainId}`);
   }
   const c3 = tx.to;
+  if (!allowCustom) {
+    const expectedC3 =
+      chainId === 56
+        ? CANONICAL_MAINNET_CONTRACTS.c3QuietmarkRatings
+        : chainId === 97
+          ? CANONICAL_TESTNET_CONTRACTS.c3QuietmarkRatings
+          : null;
+    if (!expectedC3 || c3.toLowerCase() !== expectedC3.toLowerCase()) {
+      throw new Error(
+        `Transaction target ${c3} does not match canonical Chain-${chainId} C3 QuietmarkRatings (${expectedC3 ?? "none"})`,
+      );
+    }
+  }
   const decoded = decodeFunctionData({ abi: C3_ABI, data: tx.input });
   if (decoded.functionName !== "submit") {
     throw new Error(`Expected C3.submit() calldata, got ${decoded.functionName}`);
@@ -1029,6 +1273,19 @@ export async function fetchBundleFromTxHash(params: {
   const identity = idRes.decoded as Hex;
   const reputation = repRes.decoded as Hex;
 
+  if (!allowCustom) {
+    const canon = matchesCanonicalContracts(chainId, {
+      c1WitnessedLogClient: c1,
+      c2HonkVerifier: c2,
+      c3QuietmarkRatings: c3,
+      erc8004Identity: identity,
+      erc8004Reputation: reputation,
+    });
+    if (!canon.ok) {
+      throw new Error(canon.detail);
+    }
+  }
+
   const [originRes, wkRes, headRes, idByNullRes] = await Promise.all([
     ethCallDecode(rpcs, c1, C1_ABI, "origin"),
     ethCallDecode(rpcs, c1, C1_ABI, "WITNESS_KEY"),
@@ -1038,14 +1295,59 @@ export async function fetchBundleFromTxHash(params: {
   const [hSize, hRoot] = headRes.decoded as [bigint, Hex, bigint];
   const oneBasedId = Number(idByNullRes.decoded as bigint);
 
+  // Recover and on-chain-verify EIP-712 signers directly from C3 + ERC-8004 IdentityRegistry
+  const invDigest = computeInvoiceDigest({
+    chainId,
+    identityRegistry: identity,
+    a: sub.a,
+    b: sub.b,
+    jobId: sub.jobId,
+    Cp: sub.cp,
+    Cprice: sub.cprice,
+    minTier: Number(sub.minTier),
+  });
+  const rateDigest = computePaidRatingDigest({
+    chainId,
+    verifyingContract: c3,
+    a: sub.a,
+    b: sub.b,
+    jobId: sub.jobId,
+    invoiceDigest: invDigest,
+    nullifier: sub.nullifier,
+    tier: Number(sub.tier),
+    rating: Number(sub.rating),
+    deadline: sub.deadline,
+  });
+  const [recInvSigner, recRateSigner] = await Promise.all([
+    recoverAddress({ hash: invDigest, signature: invoiceSig }),
+    recoverAddress({ hash: rateDigest, signature: ratingSig }),
+  ]);
+  const [invKeyRes, rateAuthRes, agentWalletRes] = await Promise.all([
+    ethCallDecode(rpcs, c3, C3_ABI, "invoiceKey", [sub.b, recInvSigner]),
+    ethCallDecode(rpcs, identity, ERC8004_ABI, "isAuthorizedOrOwner", [recRateSigner, sub.a]).catch(() => ({
+      decoded: false,
+    })),
+    ethCallDecode(rpcs, identity, ERC8004_ABI, "getAgentWallet", [sub.a]).catch(() => ({
+      decoded: "0x0000000000000000000000000000000000000000",
+    })),
+  ]);
+  const invRegistered = Boolean((invKeyRes.decoded as { registered?: boolean })?.registered);
+  const rateAuthorized =
+    Boolean(rateAuthRes.decoded) ||
+    (String(agentWalletRes.decoded).toLowerCase() === recRateSigner.toLowerCase() &&
+      !/^0x0{40}$/.test(String(agentWalletRes.decoded)));
+
   // Optionally decode C1.submitHead calldata for witness nonce & signature
   let nonce: Hex | undefined;
   let witnessSig: Hex | undefined;
   if (params.submitHeadTxHash) {
-    const hTxRes = await rpcCallWithFallback<{ input: Hex } | null>(rpcs, "eth_getTransactionByHash", [
+    const hTxRes = await rpcCallWithFallback<{ to?: Hex; input: Hex } | null>(rpcs, "eth_getTransactionByHash", [
       params.submitHeadTxHash,
     ]);
     if (hTxRes.result?.input) {
+      if (hTxRes.result.to && hTxRes.result.to.toLowerCase() !== c1.toLowerCase()) {
+        throw new Error(`submitHead tx target ${hTxRes.result.to} != C1 ${c1}`);
+      }
       const hDec = decodeFunctionData({ abi: C1_ABI, data: hTxRes.result.input });
       if (hDec.functionName === "submitHead") {
         nonce = hDec.args[2];
@@ -1091,8 +1393,12 @@ export async function fetchBundleFromTxHash(params: {
       path: [...sub.path],
       nullifier: sub.nullifier,
       cutoffHeadIndex: Number(sub.cutoffHeadIndex),
+      invoiceDigest: invDigest,
       invoiceSig,
+      invoiceSignerTeeEvm: invRegistered ? recInvSigner : undefined,
+      ratingDigest: rateDigest,
       ratingSig,
+      ratingSignerTeeEvm: rateAuthorized ? recRateSigner : undefined,
       proof,
       submitTx: params.submitTxHash,
       submitBlock: Number(BigInt(tx.blockNumber)),

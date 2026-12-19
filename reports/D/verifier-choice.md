@@ -21,7 +21,7 @@ Compiler settings: `solc 0.8.30`, `evm_version = "prague"`, optimizer on, `optim
 | Contract topology | 3 contracts (HonkVerifier + `RelationsLib` + `ZKTranscriptLib`, requires library linking) | **1 contract** (no external libraries, zero linking) | Simpler deploy & tooling |
 | Main runtime bytecode size | 18,799 B (+ 8,254 B + 6,089 B = 33,142 B total) | **17,136 B** (< 24,576 B EIP-170 cap) | −48.3% total code |
 | Deploy gas (chain-97 Prague fork) | 7,268,981 (3 txs, WO-B) | **3,751,506** (1 tx, `e2e-local.log`) | −48.4% deploy gas |
-| `verify` gas (in-test, excl. calldata/tx base) | 2,589,684 (`verifier-default-forge.txt`) | **745,973** (`verifier-optimized-forge.txt`) | **3.47x faster (−1,843,711 gas)** |
+| `verify` gas (in-test, excl. calldata/tx base) | 2,589,684 (`verifier-default-forge.txt`) | **745,973** (`verifier-optimized-forge.txt`) | **3.47x less gas (−1,843,711 gas)** |
 | `verify` gas inside `QuietmarkRatings.submit` | ~2,590,000 | **737,330** (total `submit` tx = **1,508,072** on chain-97 fork) | Saves ~1.85M gas per rating |
 | WO-B 9 verifier tests | 9 / 9 PASS | **9 / 9 PASS** | Identical verdict |
 | 256-run tampered public-inputs fuzz (`testFuzz_RejectsTamperedPublicInput`) | 256 / 256 PASS (μ: 483,034) | **256 / 256 PASS** (μ: 138,348) | Identical rejection, 3.49x lower gas |

@@ -2,11 +2,13 @@
 
 - **Date:** 2026-12-19 UTC
 - **Network:** BNB Smart Chain Mainnet (Chain ID `56`)
-- **Disclosure:** Self-funded demonstration rating between two ERC-8004 agents created solely to verify Quietmark end-to-end on BSC Mainnet with production NEAR Intents Confidential Balances and NEAR Intel TDX TEE EIP-712 signing. No organic customer claim is implied. After on-chain verification completed, remaining USDT principal was withdrawn back to BSC.
+- **Disclosure:** Self-funded demonstration rating between two ERC-8004 agents created solely to verify Quietmark end-to-end on BSC Mainnet with production NEAR Intents Confidential Balances and NEAR Intel TDX TEE EIP-712 signing. No organic customer claim is implied. The BSC Mainnet contract deployer wallet (`0x0caf482bd7eee65ba4b039102977df917503722d`) is also the ERC-8004 NFT owner of Payee `#425331` and the gas-paying EOA that submitted `C3.submit()` (`0x76bfa242…7e9c`); Payer `#425330` is owned by a separate EOA so on-chain `sameOwner` separation is satisfied while both agents remain team-controlled for this verification run. After on-chain verification completed, remaining USDT principal was withdrawn back to BSC.
 
 ---
 
-## 1. Deployed BSC Mainnet Contracts (3/3 Sourcify Exact Match)
+## 1. Deployed BSC Mainnet Contracts (3/3 Sourcify Verified — `match`)
+
+> *Compiler note:* `contracts/foundry.toml` sets `bytecode_hash = "none"`, so Sourcify v2 reports `match` (source-verified creation and runtime bytecode equivalence after immutable masking) rather than `exact_match`.
 
 | Contract | Address | Deploy Transaction | Sourcify Verification |
 |---|---|---|---|

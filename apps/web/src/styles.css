@@ -168,6 +168,11 @@ pre,
   word-break: break-word;
 }
 
+.pill--nowrap {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .pill--teal {
   border-color: var(--border-teal);
   background: var(--signal-teal-dim);
@@ -306,10 +311,29 @@ pre,
   scroll-snap-type: inline proximity;
   gap: 4px;
   scrollbar-width: none;
+  max-width: 100%;
 }
 
 .tablist::-webkit-scrollbar {
   display: none;
+}
+
+@media (max-width: 720px) {
+  .tablist {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-teal) transparent;
+    padding-right: 28px;
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+  }
+  .tablist::-webkit-scrollbar {
+    display: block;
+    height: 3px;
+  }
+  .tablist::-webkit-scrollbar-thumb {
+    background: var(--border-teal);
+    border-radius: 2px;
+  }
 }
 
 .tablist [role="tab"] {
@@ -584,8 +608,15 @@ pre,
   letter-spacing: 0.04em;
   margin: 0 0 10px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
+}
+
+.diff-title .pill {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .diff-list {

@@ -1,6 +1,6 @@
-# Quietmark Independent Adversarial Security Review & Remediation Report
+# Quietmark Internal Blind Adversarial Security Review & Remediation Report
 
-**Reviewed Baseline Commit:** `73e2ff2a9260b294dd28b8fc47ea98639b1fe2f2`  
+**Reviewed Baseline Snapshot:** pre-release internal working commit `73e2ff2a9260b294dd28b8fc47ea98639b1fe2f2` *(squashed into the initial public release `58d3252` on `main`; not a separate commit in the squashed public history)*  
 **Review Date:** 2026-12-18  
 **Scope:** `C1 WitnessedLogClient` + `Ed25519` + `RFC6962` + `WitnessPayload`, `C2` Noir UltraHonk receipt circuit & `HonkVerifier`, `C3 QuietmarkRatings`, `packages/sdk`, `packages/mocklog`, `packages/prover`, `services/relayer`, and `apps/web`.
 
@@ -8,7 +8,7 @@
 
 ## 1. Summary of Findings & Dispositions
 
-The independent blind adversarial review verified the core cryptographic primitives (RFC 6962 domain separation and exact proof lengths, Noir UltraHonk receipt circuit grammar/bounds/public-input packing, BN254 scalar checks, EIP-712 domain binding, and live witness Ed25519 verification) and found **0 Critical**, **4 High**, **4 Medium**, **2 Low**, and **1 Informational** issues. All actionable findings were fixed and locked behind regression tests:
+The internal blind adversarial review (not an external third-party security audit) verified the core cryptographic primitives (RFC 6962 domain separation and exact proof lengths, Noir UltraHonk receipt circuit grammar/bounds/public-input packing, BN254 scalar checks, EIP-712 domain binding, and live witness Ed25519 verification) and found **0 Critical**, **4 High**, **4 Medium**, **2 Low**, and **1 Informational** issues. All actionable findings were fixed and locked behind regression tests:
 
 | ID | Severity | Area | Finding Summary | Disposition | Regression Evidence |
 |---|---|---|---|---|---|

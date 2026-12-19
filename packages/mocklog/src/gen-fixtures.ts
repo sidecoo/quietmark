@@ -17,8 +17,12 @@ import { buildVectors } from "./vectors.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(here, "../../..");
-const FIX = join(ROOT, "fixtures");
-// S3-near sits beside quietmark/ (or two levels up when run from a worktree under wt/).
+const REPO_FIX = join(ROOT, "fixtures");
+const outArgIdx = process.argv.indexOf("--out");
+const FIX = outArgIdx >= 0 && process.argv[outArgIdx + 1] ? resolve(process.argv[outArgIdx + 1]!) : REPO_FIX;
+const LIVE_REPO_SRC = join(REPO_FIX, "live/log-17024");
+const LIVE_HEAD_REPO_SRC = join(REPO_FIX, "heads/live-17024.json");
+// Optional fallback for initial fixture bootstrap outside the repo when fixtures/live is absent.
 const S3 = [resolve(ROOT, ".."), resolve(ROOT, "../..")].find((d) => existsSync(join(d, "verify/vectors/log-17024"))) ?? resolve(ROOT, "..");
 const LIVE_SRC = join(S3, "verify/vectors/log-17024");
 
@@ -319,10 +323,13 @@ async function main() {
     writeJson("heads/equivocation-b.json", { ...b, witnessKey: MOCK_WITNESS.publicHex, expect: "accept", reason: "valid head; same size as equivocation-a with a different root" });
   }
 
-  // Live head from the stored probe (not fetched now).
+  // Live head from the committed repo fixture (or initial probe during bootstrap; never mutates repo live fixtures on test runs).
   {
     const probe = join(S3, "ref/probes/witness.json");
-    if (existsSync(probe)) {
+    if (FIX !== REPO_FIX && existsSync(LIVE_HEAD_REPO_SRC)) {
+      mkdirSync(join(FIX, "heads"), { recursive: true });
+      cpSync(LIVE_HEAD_REPO_SRC, join(FIX, "heads/live-17024.json"));
+    } else if (!existsSync(join(FIX, "heads/live-17024.json")) && existsSync(probe)) {
       const env = JSON.parse(readFileSync(probe, "utf8")) as { payload: string; signature: string };
       const inner = JSON.parse(env.payload) as { nonce: string; checkpoint: string };
       const [origin, size, root] = inner.checkpoint.split("\n");
@@ -348,8 +355,13 @@ async function main() {
     writeJson("heads/tiles-300-300.json", { ...h.fixture, witnessKey: MOCK_WITNESS.publicHex, expect: "accept", reason: "valid head of the 300-leaf log (second-level tile present)" });
   }
 
-  // Live copy
-  if (existsSync(LIVE_SRC)) cpSync(LIVE_SRC, join(FIX, "live/log-17024"), { recursive: true });
+  // Live copy: when writing into a separate temp dir, copy from committed repo fixtures/live (no external path dependency or CRLF churn).
+  const liveDest = join(FIX, "live/log-17024");
+  if (FIX !== REPO_FIX && existsSync(LIVE_REPO_SRC)) {
+    cpSync(LIVE_REPO_SRC, liveDest, { recursive: true });
+  } else if (!existsSync(liveDest) && existsSync(LIVE_SRC)) {
+    cpSync(LIVE_SRC, liveDest, { recursive: true });
+  }
 
   writeJson("vectors.json", await buildVectors(log, built.map((b) => b.fx)));
 

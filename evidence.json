@@ -31,8 +31,8 @@
     "kind": "audit",
     "chain": "bsc-testnet",
     "ref": "THREAT-MODEL.md",
-    "what": "Selective Visibility threat model v0.3 detailing actors, trust assumptions, residual leakage surfaces, and attack-defence tests.",
-    "at": "2026-12-18T16:53:00Z"
+    "what": "Selective Visibility threat model v0.4 detailing actors, trust assumptions, BSC Mainnet Chain-56 deployment & relayer boundaries, residual leakage surfaces, and attack-defence tests.",
+    "at": "2026-12-20T00:00:00Z"
   },
   {
     "kind": "test",
@@ -52,8 +52,8 @@
     "kind": "test",
     "chain": "bsc-testnet",
     "ref": "reports/D/npm-test.log",
-    "what": "SDK, MockLog, and Noir receipt circuit test suite: 150/150 passing including 200-case differential fuzz, tile inclusion builders, and cross-platform CRLF/LF fixture reproducibility.",
-    "at": "2026-12-18T21:56:00Z"
+    "what": "SDK, MockLog, Noir receipt circuit, and shared verify-core test suite: 155/155 passing including air-gapped bb.js UltraHonk offline verification, 4 fail-closed tamper rejections, 200-case differential fuzz, and non-mutating fixture reproducibility.",
+    "at": "2026-12-20T00:00:00Z"
   },
   {
     "kind": "test",
@@ -108,7 +108,7 @@
     "kind": "benchmark",
     "chain": "bsc-testnet",
     "ref": "reports/D/verifier-choice.md",
-    "what": "Adopted single-contract bb 6.0.0 --optimized UltraHonk verifier: 745,973 verify gas (3.47x reduction vs 2,589,684 default) and 17,136 B runtime bytecode.",
+    "what": "Adopted single-contract bb 6.0.0 --optimized UltraHonk verifier: 745,973 verify gas (3.47x less gas vs 2,589,684 default) and 17,108 B runtime bytecode.",
     "at": "2026-12-18T19:40:00Z"
   },
   {
@@ -143,8 +143,8 @@
     "kind": "test",
     "chain": "bsc-testnet",
     "ref": "apps/web/test/web.test.ts",
-    "what": "Static Web Console & Explorer Vitest suite (8/8 passing) verifying Web Crypto SHA-256 commitments against fixtures/vectors.json, live 17,024 -> 17,076 RFC 6962 proofs, log-clock rules, XSS escaping, multi-payee isolation, C1 frozen/lag banners, and evidence.json ref integrity.",
-    "at": "2026-12-18T21:10:00Z"
+    "what": "Static Web Console & Explorer Vitest suite (10/10 passing) verifying Web Crypto SHA-256 commitments against fixtures/vectors.json, live 17,024 -> 17,076 RFC 6962 proofs, log-clock rules, XSS escaping, strict CSP & verify.html script SHA-256 parity, multi-payee isolation, C1 frozen/lag banners, and evidence.json ref integrity.",
+    "at": "2026-12-20T00:00:00Z"
   },
   {
     "kind": "audit",
@@ -164,21 +164,21 @@
     "kind": "tx",
     "chain": "bsc-testnet",
     "ref": "https://testnet.bscscan.com/tx/0x72f347574e7c2e6081536089cae3e219cd0bc31ddfd822357473f20ec024062d",
-    "what": "Live BSC Testnet (Chain 97) deployment of C1 WitnessedLogClient at 0x991f9bb0CD8136f4681cee4f3344D032Af49cDee (block 149,224,317, 3,028,514 gas, Sourcify exact match 62525800, initial verified checkpoint size 17,076).",
+    "what": "Live BSC Testnet (Chain 97) deployment of C1 WitnessedLogClient at 0x991f9bb0CD8136f4681cee4f3344D032Af49cDee (block 149,224,317, 3,028,514 gas, Sourcify verified (match) 62525800, initial verified checkpoint size 17,076).",
     "at": "2026-12-18T16:19:15Z"
   },
   {
     "kind": "tx",
     "chain": "bsc-testnet",
     "ref": "https://testnet.bscscan.com/tx/0x676bb8e92d3c328acb092274c477deb6a6f2cd3ac0a6858cfe12ef7b82ed257d",
-    "what": "Live BSC Testnet (Chain 97) deployment of C2 HonkVerifier (--optimized single contract) at 0x8fEBeAB13E3B26b70cD12CbB59bcD29D6648Be5a (block 149,224,323, 3,751,506 gas, Sourcify exact match 62525802).",
+    "what": "Live BSC Testnet (Chain 97) deployment of C2 HonkVerifier (--optimized single contract) at 0x8fEBeAB13E3B26b70cD12CbB59bcD29D6648Be5a (block 149,224,323, 3,751,506 gas, Sourcify verified (match) 62525802).",
     "at": "2026-12-18T16:19:20Z"
   },
   {
     "kind": "tx",
     "chain": "bsc-testnet",
     "ref": "https://testnet.bscscan.com/tx/0x702cf1d2f1140bbad14988d9e59f1cf9f2bb733b03a8ce77cff75f4b6858a6f3",
-    "what": "Live BSC Testnet (Chain 97) deployment of C3 QuietmarkRatings at 0x16d5d261e5A3901f0A58479497eE2380536712dF (block 149,224,330, 3,012,088 gas, Sourcify exact match 62525805) wired to live C1, C2, and official Chain-97 ERC-8004 IdentityRegistry (0x8004A818...BD9e) & ReputationRegistry (0x8004B663...8713).",
+    "what": "Live BSC Testnet (Chain 97) deployment of C3 QuietmarkRatings at 0x16d5d261e5A3901f0A58479497eE2380536712dF (block 149,224,330, 3,012,088 gas, Sourcify verified (match) 62525805) wired to live C1, C2, and official Chain-97 ERC-8004 IdentityRegistry (0x8004A818...BD9e) & ReputationRegistry (0x8004B663...8713).",
     "at": "2026-12-18T16:19:25Z"
   },
   {
@@ -192,21 +192,21 @@
     "kind": "tx",
     "chain": "bsc",
     "ref": "https://bscscan.com/tx/0x94f309b6869eb3546c540e4ccdda4d717b5fc5644eb9ce6f7e16f9c78dcacf14",
-    "what": "Live BSC Mainnet (Chain 56) deployment of C1 WitnessedLogClient at 0xC435985a254B6B8cB1925780416302bcBA151EA6 (Sourcify exact match, initial verified checkpoint size 17,360).",
+    "what": "Live BSC Mainnet (Chain 56) deployment of C1 WitnessedLogClient at 0xC435985a254B6B8cB1925780416302bcBA151EA6 (Sourcify verified (match); bytecode_hash = none; initial verified checkpoint size 17,360).",
     "at": "2026-12-19T12:40:00Z"
   },
   {
     "kind": "tx",
     "chain": "bsc",
     "ref": "https://bscscan.com/tx/0x7924f73a30181ce7d3beb9a36a0bab6caeb53996e37aed2b89aa46a1d4535350",
-    "what": "Live BSC Mainnet (Chain 56) deployment of C2 HonkVerifier (--optimized single contract, 17,108 B) at 0xaaaDDdbAFE81CF2A7f2e3D69710a2D5EA6c1539a (Sourcify exact match).",
+    "what": "Live BSC Mainnet (Chain 56) deployment of C2 HonkVerifier (--optimized single contract, 17,108 B) at 0xaaaDDdbAFE81CF2A7f2e3D69710a2D5EA6c1539a (Sourcify verified (match); bytecode_hash = none).",
     "at": "2026-12-19T12:41:00Z"
   },
   {
     "kind": "tx",
     "chain": "bsc",
     "ref": "https://bscscan.com/tx/0x0a2eca4cc45b0e462c4a9a7e72dc20860d37ed33b1d8f52bde7498fd9a1c51d3",
-    "what": "Live BSC Mainnet (Chain 56) deployment of C3 QuietmarkRatings at 0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2 (Sourcify exact match) wired to live Mainnet C1, C2, and official Chain-56 ERC-8004 IdentityRegistry (0x8004A169...a432) & ReputationRegistry (0x8004BAa1...9b63).",
+    "what": "Live BSC Mainnet (Chain 56) deployment of C3 QuietmarkRatings at 0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2 (Sourcify verified (match); bytecode_hash = none) wired to live Mainnet C1, C2, and official Chain-56 ERC-8004 IdentityRegistry (0x8004A169...a432) & ReputationRegistry (0x8004BAa1...9b63).",
     "at": "2026-12-19T12:42:00Z"
   },
   {
@@ -241,7 +241,7 @@
     "kind": "test",
     "chain": "bsc",
     "ref": "packages/verify-core/test/verify-core.test.ts",
-    "what": "Shared cryptographic verifier core test suite (3/3 PASS) covering BSC Mainnet bundle verification, Witness Ed25519, RFC 6962 inclusion, R/EIP-712 recovery, and all 3 tamper rejection modes.",
-    "at": "2026-12-19T14:20:00Z"
+    "what": "Shared cryptographic verifier core test suite (5/5 PASS) covering BSC Mainnet bundle verification, air-gapped bb.js UltraHonk offline ZK verification, canonical contract pinning, and all 4 fail-closed tamper rejections.",
+    "at": "2026-12-20T00:00:00Z"
   }
 ]
