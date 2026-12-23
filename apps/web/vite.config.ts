@@ -3,6 +3,11 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   base: "./",
+  resolve: {
+    alias: {
+      crypto: resolve(__dirname, "../../packages/verify-core/src/crypto-browser-shim.ts"),
+    },
+  },
   server: {
     fs: {
       allow: [resolve(__dirname, "../..")],
@@ -14,5 +19,11 @@ export default defineConfig({
     assetsDir: "assets",
     sourcemap: false,
     emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, "index.html"),
+        judges: resolve(__dirname, "judges.html"),
+      },
+    },
   },
 });

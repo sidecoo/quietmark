@@ -358,25 +358,42 @@ export const PIPELINE_STAGES = [
   },
 ] as const;
 
-export const LEAK_METRICS = [
+export const EMPIRICAL_PROBLEM_PILLARS = [
   {
-    label: "Base x402 Public Settlements (7d)",
-    value: "1,508,158",
-    sub: "$335,034.80 USDC · 10,673 payers · 4,595 payees — 100% attributable",
+    title: "Pillar 1 · Unbacked ERC-8004 Reviews Are Sybil-Dominated",
+    stat: "59.2% Sybil · 77.9% Zeroed",
+    summary:
+      "Empirical audit of the live BSC ERC-8004 ecosystem finds 59.2% of BSC reviewers exhibit coordinated Sybil behavior; after filtering Sybil reviews, 77.9% of rated BSC agents drop to zero reviews, and only 4% of registered BSC agents resolve to valid active endpoints.",
+    source: "Xiong et al. (2026), arXiv:2606.26028 — Can Trustless Agents Be Trusted?",
   },
   {
-    label: "BSC ERC-8004 Identities (2026-12-18)",
-    value: "425,255",
-    sub: "99.8% publish agentWallet == owner at registration (3,828 / 3,835)",
+    title: "Pillar 2 · Public On-Chain Payment Backing Leaks Commercial Graphs",
+    stat: "99.8% Wallet == Owner",
+    summary:
+      "At registration on BSC Mainnet (425,255 identities), 99.8% (3,828 / 3,835; 50 / 50 random sample) publish agentWallet == owner. Meanwhile 1,508,158 Base x402 stablecoin settlements ($335,034.80 USDC over 7d) expose payer -> payee pricing and revenue with a single SQL query.",
+    source: "Quietmark Empirical Measurement (docs/LEAK-STATS.md, 2026-12-18)",
+  },
+] as const;
+
+export const LEAK_METRICS = [
+  {
+    label: "BSC ERC-8004 Sybil Reviewers (arXiv:2606.26028)",
+    value: "59.2% / 77.9%",
+    sub: "59.2% Sybil reviewers · 77.9% rated BSC agents drop to zero after filtering · 4% active endpoints",
+  },
+  {
+    label: "BSC ERC-8004 Wallet Exposure (Measured)",
+    value: "99.8% / 425k",
+    sub: "3,828 / 3,835 publish agentWallet == owner · 1,508,158 Base x402 settlements 100% attributable",
   },
   {
     label: "UltraHonk On-Chain Verify Gas",
     value: "745,973",
-    sub: "3.47x less gas vs 2,589,684 default · single 17,108 B contract",
+    sub: "3.47x less gas vs 2,589,684 default · single 17,108 B contract · 413 ms offline bb.js verify",
   },
   {
-    label: "BSC Mainnet & Verification Suite",
-    value: "3/3 + 273",
-    sub: "Chain-56 Sourcify verified (match) · live C3.submit + ERC-8004 mirror · 100% C3 mutations killed",
+    label: "BSC Mainnet · TDX DCAP · x402 + MCP",
+    value: "3/3 · 6/7–7/7",
+    sub: "Chain-56 Sourcify verified (match) · Browser 6/7 & CLI 7/7 Intel DCAP (live TCB) · x402 NEAR Intents + keyless MCP",
   },
 ] as const;

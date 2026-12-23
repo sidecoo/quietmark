@@ -40,13 +40,17 @@ function bootstrap() {
             <div>
               <h1 class="brand-title">
                 Quietmark
-                <span class="pill pill--teal">v2.0</span>
+                <span class="pill pill--teal">v3.0</span>
               </h1>
               <p class="brand-sub">Confidential ERC-8004 Agent Commerce &amp; Zero-Knowledge Reputation on BNB Chain</p>
             </div>
           </div>
           <div class="telemetry-strip">
             <span class="pill pill--amber" id="masthead-log-pill"><span class="dot"></span>Connecting to BSC Mainnet RPC…</span>
+            <a
+              class="pill pill--teal"
+              href="./judges.html"
+            >30s Judge Verification ↗</a>
             <a
               class="pill pill--link"
               href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/address/${LIVE_CHAIN56_DEPLOYMENT.contracts[2].address}"
@@ -58,25 +62,25 @@ function bootstrap() {
               href="./verify.html"
               target="_blank"
               rel="noopener noreferrer"
-            >Standalone Offline Verifier ↗</a>
+            >Offline Verifier ↗</a>
+            <a
+              class="pill pill--link"
+              href="./llms.txt"
+              target="_blank"
+              rel="noopener noreferrer"
+            >/llms.txt ↗</a>
             <a
               class="pill pill--link"
               href="https://github.com/sidecoo/quietmark"
               target="_blank"
               rel="noopener noreferrer"
             >GitHub Repo ↗</a>
-            <a
-              class="pill pill--link"
-              href="https://youtu.be/KIcGVDwCXew"
-              target="_blank"
-              rel="noopener noreferrer"
-            >Demo Video ↗</a>
           </div>
         </div>
 
         <p class="masthead-pitch">
-          <strong>Payment-backed reputation without leaking prices, revenue, or balances.</strong>
-          Agents settle privately via NEAR Intents Confidential Balances (with native Intel TDX EIP-712 signing) and prove payment against a witnessed RFC 6962 transparency log using a local Noir UltraHonk proof — publishing only <strong>tier ≥ T</strong> and rating to BSC Mainnet and official ERC-8004.
+          <strong>Solving both halves of the ERC-8004 trust deadlock (<a href="https://arxiv.org/abs/2606.26028" target="_blank" rel="noopener noreferrer">arXiv:2606.26028</a> + our 99.8% BSC leak baseline).</strong>
+          Unbacked ERC-8004 reviews on BSC are 59.2% Sybil (77.9% zeroed after filtering), yet public on-chain payments expose prices and client lists for 99.8% of agents. Quietmark settles via <strong>x402 <code>scheme_exact_nearintents</code> + NEAR Confidential Balances</strong> (verified via <code>@phala/dcap-qvl</code> Intel TDX Root CA) and proves payment in local <strong>Noir UltraHonk</strong> — publishing only <strong>tier ≥ T</strong> and rating to BSC Mainnet &amp; official ERC-8004.
         </p>
 
         <div class="kpi-region">
@@ -133,7 +137,11 @@ function bootstrap() {
         <span class="footer-links">
           <a href="https://github.com/sidecoo/quietmark" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
           ·
+          <a href="./judges.html">30s Judge Verification</a>
+          ·
           <a href="./verify.html" target="_blank" rel="noopener noreferrer">Offline Verifier</a>
+          ·
+          <a href="./llms.txt" target="_blank" rel="noopener noreferrer">/llms.txt</a>
           ·
           <a href="https://youtu.be/KIcGVDwCXew" target="_blank" rel="noopener noreferrer">Demo Video</a>
           ·

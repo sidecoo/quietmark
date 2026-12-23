@@ -195,7 +195,7 @@ Exit codes:
   const zkVerified = zkStatus === "VALID" || zkStatus === "VERIFIED_LIVE";
   const zkUnchecked = zkStatus === "NOT_CHECKED";
   const liveOk = !liveAnchor || liveAnchor.allOk;
-  const tdxOk = !tdxReport || tdxReport.passedCount >= 6;
+  const tdxOk = !tdxReport || tdxReport.passedCount >= 7;
 
   let verdict: string;
   let ok: boolean;

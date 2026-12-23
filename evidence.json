@@ -241,7 +241,28 @@
     "kind": "test",
     "chain": "bsc",
     "ref": "packages/verify-core/test/verify-core.test.ts",
-    "what": "Shared cryptographic verifier core test suite (5/5 PASS) covering BSC Mainnet bundle verification, air-gapped bb.js UltraHonk offline ZK verification, canonical contract pinning, and all 4 fail-closed tamper rejections.",
-    "at": "2026-12-20T00:00:00Z"
+    "what": "Shared cryptographic verifier core test suite (6/6 PASS) covering BSC Mainnet bundle verification, air-gapped bb.js UltraHonk offline ZK verification, canonical contract pinning, all 4 fail-closed tamper rejections, and @phala/dcap-qvl Intel TDX v4 parsing & fail-closed collateral validation.",
+    "at": "2026-12-23T15:40:00Z"
+  },
+  {
+    "kind": "test",
+    "chain": "near",
+    "ref": "packages/x402-adapter/test/x402-adapter.test.ts",
+    "what": "x402 v2 scheme_exact_nearintents adapter test suite (4/4 PASS) covering two-step 402 flow, RFC 8785 JCS HMAC operationToken, 24h grace window, atomic replay prevention, 1Click delivery state machine, and Quietmark EIP-712 Invoice + SDK reference R parity.",
+    "at": "2026-12-23T15:40:00Z"
+  },
+  {
+    "kind": "test",
+    "chain": "bsc",
+    "ref": "packages/mcp/test/mcp.test.ts",
+    "what": "Keyless read-only @quietmark/mcp server test suite (6/6 PASS) covering MCP JSON-RPC 2.0 handshake, 4 read-only tools, secret-parameter rejection, offline bb.js UltraHonk verification & tamper rejection, x402 challenge builder, and spawned stdio server E2E.",
+    "at": "2026-12-23T15:40:00Z"
+  },
+  {
+    "kind": "audit",
+    "chain": "bsc",
+    "ref": "apps/web/public/llms.txt",
+    "what": "Machine-readable audit index (/llms.txt) and 30-second wallet-free judge dashboard (apps/web/judges.html) anchoring arXiv:2606.26028, BSC Mainnet 3/3 Sourcify verified (match) contracts, live 1-byte tamper lab, and Browser 6/7 / CLI 7/7 Intel DCAP TDX verification.",
+    "at": "2026-12-23T15:40:00Z"
   }
 ]

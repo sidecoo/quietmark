@@ -5,7 +5,11 @@
   "type": "module",
   "description": "Shared cryptographic verifier core for Quietmark (standalone verify.html, web console, and single-file CLI).",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./dcap": "./src/dcap.ts"
+  },
+  "dependencies": {
+    "@phala/dcap-qvl": "0.7.5"
   },
   "scripts": {
     "build:cli": "node src/build-cli.mjs",

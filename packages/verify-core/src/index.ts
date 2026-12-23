@@ -16,6 +16,13 @@ import {
   type Hex,
 } from "viem";
 
+import {
+  DEFAULT_DCAP_PCCS_URL,
+  verifyTdxQuoteDcap,
+  type DcapVerificationResult,
+} from "./dcap.ts";
+export { DEFAULT_DCAP_PCCS_URL, verifyTdxQuoteDcap, type DcapVerificationResult };
+
 export const DEFAULT_ORIGIN = "api.agentsonintents.com/log";
 export const DEFAULT_WITNESS_KEY =
   "0x598165a18b588f504e159c0e2573d73983ae22bf15cf80d36902276d63a11101" as const;
@@ -1548,7 +1555,7 @@ export async function fetchLiveOnChainPassport(params: {
 // Honest 7-point matrix: explicitly marks what browsers cannot verify!
 // ---------------------------------------------------------------------------
 
-function extractTdxQuote(attBytes: Uint8Array): Uint8Array {
+export function extractTdxQuote(attBytes: Uint8Array): Uint8Array {
   if (attBytes.length < 48) throw new Error("TDX attestation payload too short");
   const v = attBytes[0];
   const variant = attBytes[1];
@@ -1598,6 +1605,7 @@ export interface LiveTdxReport {
   debugEnabled: boolean;
   mrTdHex: string;
   liveLogSize: number | null;
+  dcap: DcapVerificationResult | null;
   boundaryNote: string;
   checks: TdxCheckRow[];
 }
@@ -1607,6 +1615,9 @@ export async function verifyLiveTdxAttestation(params: {
   c1WitnessKeyHex?: string;
   observedTlsSpkiSha256?: string;
   apiBase?: string;
+  verifyDcap?: boolean;
+  pccsUrl?: string;
+  dcapVerifyFn?: (quoteBytes: Uint8Array, expectedReportDataHex: string) => Promise<DcapVerificationResult>;
 }): Promise<LiveTdxReport> {
   const apiBase = (params.apiBase ?? "https://api.agentsonintents.com").replace(/\/+$/, "");
   const witnessKeyClean = (params.c1WitnessKeyHex ?? DEFAULT_WITNESS_KEY).replace(/^0x/, "").toLowerCase();
@@ -1703,6 +1714,14 @@ export async function verifyLiveTdxAttestation(params: {
         ? `Peer TLS SPKI SHA-256 ${params.observedTlsSpkiSha256.slice(0, 16)}… matches quote tls_cert_fingerprint.`
         : `TLS SPKI mismatch: observed ${params.observedTlsSpkiSha256.slice(0, 16)}… != quote ${att.tls_cert_fingerprint.slice(0, 16)}…`,
     };
+  } else if (params.environment === "cli") {
+    tlsCheck = {
+      id: 6,
+      name: "Live TLS SPKI DER SHA-256 binding",
+      status: "FAIL",
+      detail:
+        "CLI/server failed to observe peer TLS SPKI SHA-256 for api.agentsonintents.com:443 (fail-closed; never treated as UNAVAILABLE_IN_BROWSER).",
+    };
   } else {
     tlsCheck = {
       id: 6,
@@ -1713,14 +1732,31 @@ export async function verifyLiveTdxAttestation(params: {
     };
   }
 
-  // Check 7: Intel PCK Certificate Chain & TCB collateral (requires external dstack-verifier + Intel PCCS)
-  const pccsCheck: TdxCheckRow = {
-    id: 7,
-    name: "Intel PCK Root CA chain & TCB status",
-    status: "EXTERNAL_VERIFIER_REQUIRED",
-    detail:
-      "Requires external Intel PCCS / dstack-verifier (see services/relayer). Without PCK verification, checks 1–5 prove quote structure and bindings, not hardware root-of-trust.",
-  };
+  // Check 7: Intel PCK Root CA chain, ECDSA-P256 Quote Signature & TCB status via @phala/dcap-qvl (pure JS, zero WASM)
+  let dcapResult: DcapVerificationResult | null = null;
+  let pccsCheck: TdxCheckRow;
+  if (params.verifyDcap !== false) {
+    dcapResult = params.dcapVerifyFn
+      ? await params.dcapVerifyFn(quote, att.report_data)
+      : await verifyTdxQuoteDcap(quote, {
+          expectedReportDataHex: att.report_data,
+          pccsUrl: params.pccsUrl,
+        });
+    pccsCheck = {
+      id: 7,
+      name: "Intel PCK Root CA chain, ECDSA-P256 & TCB status (@phala/dcap-qvl)",
+      status: dcapResult.ok ? "PASS" : "FAIL",
+      detail: dcapResult.detail,
+    };
+  } else {
+    pccsCheck = {
+      id: 7,
+      name: "Intel PCK Root CA chain, ECDSA-P256 & TCB status (@phala/dcap-qvl)",
+      status: "EXTERNAL_VERIFIER_REQUIRED",
+      detail:
+        "DCAP check skipped by caller flag (verifyDcap=false); without PCK verification, checks 1–5 prove quote structure and bindings, not hardware root-of-trust.",
+    };
+  }
 
   const checks: TdxCheckRow[] = [
     {
@@ -1766,14 +1802,15 @@ export async function verifyLiveTdxAttestation(params: {
   ];
 
   const passedCount = checks.filter((c) => c.status === "PASS").length;
+  const tcbNote = dcapResult?.ok && dcapResult.tcbStatus ? ` · DCAP TCB=${dcapResult.tcbStatus}` : "";
   return {
     environment: params.environment,
     passedCount,
     totalChecks: 7,
     scoreLabel:
       params.environment === "browser"
-        ? `Browser ${passedCount}/7 · CLI 6/7 (7/7 w/ dstack-verifier)`
-        : `CLI ${passedCount}/7 (7/7 w/ external dstack-verifier)`,
+        ? `Browser ${passedCount}/7${tcbNote} · CLI 7/7`
+        : `CLI ${passedCount}/7${tcbNote}`,
     nonce,
     appId: info.app_id,
     composeHash: info.compose_hash,
@@ -1781,8 +1818,10 @@ export async function verifyLiveTdxAttestation(params: {
     debugEnabled,
     mrTdHex,
     liveLogSize,
-    boundaryNote:
-      "Honest trust boundary: TDX quote binds log_key & notary_key inside the enclave while BSC C1 pins the independent front-1 witness key (598165a1…, referenced in app_compose). Full Intel PCK signature chain verification requires dstack-verifier + Intel PCCS.",
+    dcap: dcapResult,
+    boundaryNote: dcapResult?.ok
+      ? "Honest trust boundary: Intel Production Root CA -> PCK cert chain -> ECDSA-P256 quote signature & TCB verified via @phala/dcap-qvl. The TDX quote binds log_key & notary_key inside the enclave while BSC C1 pins the independent front-1 witness key (598165a1…, verified inside app_compose). Browser cannot read peer TLS SPKI (Check #6 passes in CLI)."
+      : "Honest trust boundary: TDX quote binds log_key & notary_key inside the enclave while BSC C1 pins the independent front-1 witness key (598165a1…, referenced in app_compose). Full Intel PCK signature chain verification requires reachable PCCS (@phala/dcap-qvl) or dstack-verifier.",
     checks,
   };
 }

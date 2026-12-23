@@ -16,6 +16,9 @@ const built = await esbuild.build({
   format: "iife",
   target: "es2022",
   minify: true,
+  alias: {
+    crypto: path.join(__dirname, "crypto-browser-shim.ts"),
+  },
   write: false,
 });
 
@@ -29,6 +32,7 @@ const RPC_AND_TEE_ORIGINS = [
   "https://bsc-testnet-rpc.publicnode.com",
   "https://data-seed-prebsc-1-s1.binance.org:8545",
   "https://api.agentsonintents.com",
+  "https://pccs.phala.network",
 ].join(" ");
 
 const verifyMetaCsp = [

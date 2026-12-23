@@ -6,13 +6,16 @@ import { fileURLToPath } from "node:url";
 import {
   applyTamper,
   CANONICAL_MAINNET_CONTRACTS,
+  extractTdxQuote,
   fromHex,
   matchesCanonicalContracts,
   packReceiptPublicInputs,
   recomputeReference,
   verifyBundleOffline,
+  verifyTdxQuoteDcap,
   type QuietmarkProofBundle,
 } from "../src/index.ts";
+import { dcap } from "../src/dcap.ts";
 import { verifyUltraHonkOffline } from "../src/offline-zk.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -137,4 +140,40 @@ test("recomputeReference matches contract sha256(abi.encode(REF_TAG, chainId, id
     tier: liveBundle.rating.tier,
   });
   assert.deepEqual(pi, liveBundle.rating.publicInputs);
+});
+
+test("@phala/dcap-qvl parses captured NEAR Intel TDX v4 birth quote and fails closed on bad collateral or malformed quotes", async () => {
+  const notaryFixturePath = path.join(rootDir, "services/relayer/fixtures/live-tee-notary-17076.json");
+  const notaryFixture = JSON.parse(fs.readFileSync(notaryFixturePath, "utf8")) as {
+    birth: { attestation: string };
+  };
+  const quoteBytes = extractTdxQuote(fromHex(notaryFixture.birth.attestation));
+  const parsed = dcap.Quote.parse(quoteBytes);
+  assert.equal(parsed.header.version, 4);
+  assert.equal(parsed.header.isSgx(), false);
+  assert.equal(parsed.report.type, "td10");
+  const fmspc = Buffer.from(dcap.intel.getFmspc(parsed)).toString("hex").toUpperCase();
+  assert.equal(fmspc.length, 12);
+
+  // Fail-closed: empty/forged collateral MUST return ok=false (never silent pass)
+  const badCollateralRes = await verifyTdxQuoteDcap(quoteBytes, {
+    collateral: {
+      pck_crl_issuer_chain: "",
+      root_ca_crl: [],
+      pck_crl: [],
+      tcb_info_issuer_chain: "",
+      tcb_info: "{}",
+      tcb_info_signature: [],
+      qe_identity_issuer_chain: "",
+      qe_identity: "{}",
+      qe_identity_signature: [],
+    },
+    nowSecs: 1_797_600_000,
+  });
+  assert.equal(badCollateralRes.ok, false);
+  assert.match(badCollateralRes.detail, /Intel DCAP verification failed/i);
+
+  // Fail-closed: truncated bytes rejected
+  const badQuoteRes = await verifyTdxQuoteDcap(new Uint8Array(16));
+  assert.equal(badQuoteRes.ok, false);
 });

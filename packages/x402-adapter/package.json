@@ -1,0 +1,19 @@
+{
+  "name": "@quietmark/x402-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "x402 v2 scheme_exact_nearintents protocol adapter and Quietmark confidential receipt + ERC-8004 reputation bridge.",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@quietmark/sdk": "0.1.0",
+    "@quietmark/verify-core": "0.2.0",
+    "viem": "2.58.14"
+  }
+}

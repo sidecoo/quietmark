@@ -336,24 +336,42 @@ describe("Web Console Cryptography, Security & Data Integrity", () => {
     expect(badProof.checks.zkProof.status).toBe("NOT_CHECKED");
   });
 
-  it("enforces strict CSP on index.html, verify.html, and _headers with matching inline script SHA-256", () => {
+  it("enforces strict CSP on index.html, judges.html, verify.html, and _headers with matching inline script SHA-256 and valid /llms.txt", () => {
     const indexHtml = readFileSync(resolve(REPO_ROOT, "apps/web/index.html"), "utf8");
+    const judgesHtml = readFileSync(resolve(REPO_ROOT, "apps/web/judges.html"), "utf8");
     const verifyHtml = readFileSync(resolve(REPO_ROOT, "apps/web/public/verify.html"), "utf8");
     const headers = readFileSync(resolve(REPO_ROOT, "apps/web/public/_headers"), "utf8");
+    const llmsTxt = readFileSync(resolve(REPO_ROOT, "apps/web/public/llms.txt"), "utf8");
 
-    expect(indexHtml).toContain('http-equiv="Content-Security-Policy"');
-    expect(indexHtml).toContain("script-src 'self'");
-    expect(indexHtml).toContain("https://bsc-dataseed.binance.org");
-    expect(indexHtml).toContain("https://api.agentsonintents.com");
+    for (const html of [indexHtml, judgesHtml]) {
+      expect(html).toContain('http-equiv="Content-Security-Policy"');
+      expect(html).toContain("script-src 'self'");
+      expect(html).toContain("https://bsc-dataseed.binance.org");
+      expect(html).toContain("https://api.agentsonintents.com");
+      expect(html).toContain("https://pccs.phala.network");
+      expect(html).not.toContain("unsafe-eval");
+    }
 
     const scriptMatch = verifyHtml.match(/<script>([\s\S]*)<\/script>/);
     expect(scriptMatch).not.toBeNull();
     const expectedHash = `sha256-${createHash("sha256").update(scriptMatch![1]!, "utf8").digest("base64")}`;
 
     expect(verifyHtml).toContain(`script-src '${expectedHash}'`);
+    expect(verifyHtml).toContain("https://pccs.phala.network");
     expect(headers).toContain("Content-Security-Policy:");
     expect(headers).toContain(`script-src '${expectedHash}'`);
+    expect(headers).toContain("https://pccs.phala.network");
     expect(headers).toContain("X-Frame-Options: DENY");
     expect(headers).toContain("X-Content-Type-Options: nosniff");
+
+    // Verify /llms.txt indexes canonical mainnet contracts, arXiv:2606.26028, x402, MCP, and Sourcify (match)
+    expect(llmsTxt).toContain("arXiv:2606.26028");
+    expect(llmsTxt).toContain("0xC435985a254B6B8cB1925780416302bcBA151EA6");
+    expect(llmsTxt).toContain("0xaaaDDdbAFE81CF2A7f2e3D69710a2D5EA6c1539a");
+    expect(llmsTxt).toContain("0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2");
+    expect(llmsTxt).toContain("scheme_exact_nearintents");
+    expect(llmsTxt).toContain("@quietmark/mcp");
+    expect(llmsTxt).toContain("Sourcify verified (match)");
+    expect(llmsTxt).not.toContain("Exact Match");
   });
 });

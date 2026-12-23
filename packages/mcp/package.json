@@ -1,0 +1,23 @@
+{
+  "name": "@quietmark/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Keyless, read-only & verification Model Context Protocol (MCP) server for Quietmark: ERC-8004 reputation lookup, offline/live receipt & UltraHonk verification, live Intel TDX DCAP check, and x402 scheme_exact_nearintents challenge builder.",
+  "main": "src/index.ts",
+  "bin": {
+    "quietmark-mcp": "src/server.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@quietmark/verify-core": "0.2.0",
+    "@quietmark/x402-adapter": "0.1.0",
+    "viem": "2.58.14"
+  }
+}

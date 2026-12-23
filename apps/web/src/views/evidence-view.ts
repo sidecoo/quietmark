@@ -74,9 +74,9 @@ export function renderEvidenceView(container: HTMLElement): void {
               <div class="kpi-sub">0 failed · retryMirror + Ed25519 order-2L · 2×2,048 invariant calls</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">SDK, Circuit, Relayer, Verify-Core &amp; Web</div>
-              <div class="kpi-value">150 + 18 + 5 + 10</div>
-              <div class="kpi-sub">1,000-case fuzz (0 disagree) · 5,371 tampers rejected · offline bb.js ZK + CLI 6/7 TDX</div>
+              <div class="kpi-label">SDK, Circuit, Relayer, Verify-Core, x402, MCP &amp; Web</div>
+              <div class="kpi-value">166 + 18 + 10</div>
+              <div class="kpi-sub">1,000-case fuzz (0 disagree) · 5,371 tampers rejected · offline bb.js ZK · CLI 7/7 &amp; Browser 6/7 Intel DCAP</div>
             </div>
             <div class="kpi-card">
               <div class="kpi-label">C3 Mutation Testing</div>
@@ -95,8 +95,8 @@ export function renderEvidenceView(container: HTMLElement): void {
       <section class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Verify in 60 Seconds (Zero-Clone CLI + Full Fork E2E)</h2>
-            <p class="card-desc">Run the 146 KB single-file verifier against BSC Mainnet + live NEAR TEE TLS SPKI, or spin up the 29.6s local fork reproduction.</p>
+            <h2 class="card-title">Verify in 30–60 Seconds (Zero-Clone CLI + 30s Judge Dashboard + Fork E2E)</h2>
+            <p class="card-desc">Run the single-file verifier against BSC Mainnet + live NEAR TEE TLS SPKI &amp; Intel DCAP Root CA (7/7), open <a href="./judges.html">/judges.html</a>, or spin up the 29.6s local fork reproduction.</p>
           </div>
           <div class="btn-group">
             <button type="button" class="btn btn--primary" id="btn-copy-e2e">Copy Live CLI Command</button>
@@ -107,7 +107,7 @@ export function renderEvidenceView(container: HTMLElement): void {
         <div class="split-grid">
           <pre class="terminal-block"><code><span class="terminal-prompt">$</span> ${esc(CLI_VERIFY_CMD)}
 # Decodes live BSC Mainnet tx 0x76bfa2... calldata, verifies Ed25519 + RFC 6962,
-# calls C2 HonkVerifier.verify + ERC-8004 getSummary, and checks NEAR TDX + TLS SPKI (6/7)</code></pre>
+# calls C2 HonkVerifier.verify + ERC-8004 getSummary, and checks NEAR TDX + TLS SPKI + Intel DCAP (7/7)</code></pre>
           <pre class="terminal-block"><code><span class="terminal-prompt">$</span> ${esc(E2E_COMMAND)}
 # Expected: E2E PASSED in ~29.6s | Optional relayer: ${esc(RELAYER_DOCKER_CMD)}</code></pre>
         </div>

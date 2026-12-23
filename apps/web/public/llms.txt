@@ -1,0 +1,93 @@
+# Quietmark — Machine-Readable Audit Index (/llms.txt)
+
+> Payment-backed reputation for ERC-8004 agents on BNB Chain, settled privately via NEAR Intents Confidential Balances (with native Intel TDX EIP-712 signing) and verified with Noir UltraHonk zero-knowledge proofs.
+
+## Quick Links
+- Web Console: https://quietmark.sidecoo.com/
+- 30-Second Wallet-Free Judge Dashboard: https://quietmark.sidecoo.com/judges.html
+- Standalone Offline Verifier (zero CDN, embedded Chain-56 bundle): https://quietmark.sidecoo.com/verify.html
+- Public Repository: https://github.com/sidecoo/quietmark
+- Demo Video: https://youtu.be/KIcGVDwCXew
+- License: MIT
+
+## Track & Positioning
+- Hackathon: BNB Chain Privacy Hackathon
+- Track: NEAR Intents (Confidential Intents) — Confidential Agents
+- Team: sidecoo (sidecoo.com)
+
+## Two-Pillar Empirical Problem Statement
+1. Public unbacked ERC-8004 reputation is Sybil-dominated — Xiong et al. (2026), arXiv:2606.26028 ("Can Trustless Agents Be Trusted? An Empirical Study of the ERC-8004 Decentralized AI Agent Ecosystem", https://arxiv.org/abs/2606.26028):
+   - 59.2% of BSC ERC-8004 reviewers exhibit coordinated Sybil behavior.
+   - 77.9% of rated BSC agents drop to zero reviews after Sybil filtering.
+   - Only 4% of registered BSC ERC-8004 agents resolve to valid registration profiles with active service endpoints.
+2. Public on-chain payment backing leaks commercial secrets — Quietmark empirical measurement (docs/LEAK-STATS.md):
+   - 99.8% (3,828 / 3,835 registration sample; 50 / 50 random check) of BSC ERC-8004 agents expose `agentWallet == owner` at registration.
+   - 1,508,158 Base x402 stablecoin settlements ($335,034.80 USDC over 7 days) are 100% attributable payer -> payee (top 10 payees capture 87.4%).
+3. Quietmark resolves both deadlocks simultaneously: payments settle confidentially on NEAR Intents, a local Noir UltraHonk proof proves payment >= tier (T0-T4) against the witnessed RFC 6962 transparency log without revealing amount, asset, or NEAR accounts, and BSC C3 mirrors verified paid ratings into official ERC-8004 ReputationRegistry (tag1="quietmark-paid").
+
+## BSC Mainnet (Chain ID 56) — Live Production Deployment (3/3 Sourcify verified (match))
+Note: contracts/foundry.toml sets `bytecode_hash = "none"`, so Sourcify reports `match` (source-verified creation & runtime equivalence after immutable masking), not `exact_match`.
+
+- Official ERC-8004 IdentityRegistry: 0x8004A169FB4a3325136eb29fA0ceB6D2e539a432
+  - Registered demonstration agents: Payer #425330, Payee #425331
+- Official ERC-8004 ReputationRegistry: 0x8004BAa17C55a88189AE136b182e5fdA19dE9b63
+  - Live query: `getSummary(425331, [0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2], "quietmark-paid", "T1") = [1, 95, 0]`
+- C1 WitnessedLogClient: 0xC435985a254B6B8cB1925780416302bcBA151EA6
+  - Deploy Tx: https://bscscan.com/tx/0x94f309b6869eb3546c540e4ccdda4d717b5fc5644eb9ce6f7e16f9c78dcacf14
+  - Sourcify (match): https://sourcify.dev/#/lookup/0xC435985a254B6B8cB1925780416302bcBA151EA6
+  - Live submitHead (17,360 -> 17,405, 400,550 gas): https://bscscan.com/tx/0x67ed8d850c764b251ce57f963c71801a820ad92fbf8a2ed19254de9a5c0a0843
+  - Pinned Witness Ed25519 Key: 0x598165a18b588f504e159c0e2573d73983ae22bf15cf80d36902276d63a11101
+- C2 HonkVerifier (bb 6.0.0 --optimized, 17,108 B runtime, 745,973 verify gas): 0xaaaDDdbAFE81CF2A7f2e3D69710a2D5EA6c1539a
+  - Deploy Tx: https://bscscan.com/tx/0x7924f73a30181ce7d3beb9a36a0bab6caeb53996e37aed2b89aa46a1d4535350
+  - Sourcify (match): https://sourcify.dev/#/lookup/0xaaaDDdbAFE81CF2A7f2e3D69710a2D5EA6c1539a
+- C3 QuietmarkRatings: 0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2
+  - Deploy Tx: https://bscscan.com/tx/0x0a2eca4cc45b0e462c4a9a7e72dc20860d37ed33b1d8f52bde7498fd9a1c51d3
+  - Sourcify (match): https://sourcify.dev/#/lookup/0x71BA48400D7d3acA57dFeE6442a52b29E5fd68e2
+  - Live E2E C3.submit() Tx (Block 140,276,756, 1,556,618 gas, leaf #17,394, 9,536 B UltraHonk proof, mirrored=true): https://bscscan.com/tx/0x76bfa242f20f3fee432f2ce774341143f4bfbdf924aefd575b8d752b3aec7e9c
+  - NEAR TEE Signers: Invoice (Payee #425331) 0x93cb7ecac93725db7e7980238f4570e94ce8215a; PaidRating (Payer #425330) 0x489e368a62ebe932bea1917139bfc3cfee93e681
+  - Honest Disclosure: Rating #0 (#425330 -> #425331) is a self-funded demonstration rating deployed for protocol verification; contracts are not externally audited.
+
+## BSC Testnet (Chain ID 97) — Historical Circuit-Compatibility Deployment (3/3 Sourcify verified (match))
+- Official ERC-8004 IdentityRegistry: 0x8004A818BFB912233c491871b3d84c89A494BD9e
+- Official ERC-8004 ReputationRegistry: 0x8004B663056A597Dffe9eCcC1965A193B7388713
+- C1 WitnessedLogClient: 0x991f9bb0CD8136f4681cee4f3344D032Af49cDee (head #1 17,076 -> 17,224 anchoring leaf #17,202)
+- C2 HonkVerifier: 0x8fEBeAB13E3B26b70cD12CbB59bcD29D6648Be5a
+- C3 QuietmarkRatings: 0x16d5d261e5A3901f0A58479497eE2380536712dF
+
+## v3 Protocol & Verification Upgrades
+1. `@quietmark/x402-adapter` — x402 v2 `scheme_exact_nearintents` Adapter (`packages/x402-adapter`):
+   - Implements x402-foundation/x402 `specs/schemes/exact/scheme_exact_nearintents.md` (merged 2026-12-21).
+   - Two-step 402 flow (`PAYMENT-REQUIRED` unquoted -> `PAYMENT-SIGNATURE {type:"quote", refundTo}` -> quoted 402 -> transfer payload -> `PAYMENT-RESPONSE`), RFC 8785 JCS HMAC-SHA256 `operationToken`, replay-safe consumption keys, and `extra.quietmark` confidential-receipt + ERC-8004 reputation bridge.
+2. `@quietmark/mcp` — Keyless Read-Only MCP Server (`packages/mcp`):
+   - Strictly keyless (never accepts or stores private keys or mnemonics; zero on-chain writes).
+   - Tools: `quietmark_agent_reputation`, `quietmark_verify_receipt`, `quietmark_tdx_status`, `quietmark_build_x402_challenge`.
+3. Pure-JS Intel TDX DCAP Hardware Verification (`@phala/dcap-qvl@0.7.5`, zero WASM):
+   - Verifies Intel Production Root CA -> PCK cert chain -> CRLs -> QE Report -> ECDSA-P256 TDX v4/v5 quote signature -> live Platform & TDX Module TCB status (evaluated live against Intel/Phala PCCS; Revoked & debug rejected) in both strict-CSP browsers (`Browser 6/7`) and single-file CLI (`CLI 7/7`, adding live TLS SPKI SHA-256).
+4. 30-Second Wallet-Free Judge Dashboard (`/judges.html`) & Machine Audit Index (`/llms.txt`).
+
+## Single-Command Independent Verification
+- Live BSC Mainnet + Live NEAR Intel TDX 7/7 DCAP (zero npm install):
+  `node dist/quietmark-verify.mjs --live`
+- Offline air-gapped UltraHonk ZK verification via @aztec-foundation/bb.js (~413 ms):
+  `node dist/quietmark-verify.mjs --bundle packages/verify-core/fixtures/mainnet-chain56-bundle.json`
+- Full local Chain-97 Anvil fork E2E (29.6 s):
+  `node scripts/e2e-local.mjs`
+
+## Repository Map
+- contracts/src/WitnessedLogClient.sol — C1 strict Ed25519 + RFC 6962 light client with permanent equivocation freeze
+- contracts/src/verifier/HonkVerifier.sol — C2 single-contract bb 6.0.0 --optimized UltraHonk verifier (17,108 B, 745,973 gas)
+- contracts/src/QuietmarkRatings.sol — C3 invoice keys, log-clock revocation, ZK verify, single-use nullifier, permissionless retryMirror
+- circuits/receipt/src/main.nr — Noir 1.0.0 receipt circuit (177,292 gates, 9,536 B ZK UltraHonk proof)
+- packages/sdk — EIP-712 Invoice/PaidRating, commitments, payInvoice, submit helpers
+- packages/verify-core — Shared verifier core (Ed25519, RFC 6962, EIP-712, BSC RPC, air-gapped bb.js, @phala/dcap-qvl)
+- packages/x402-adapter — x402 v2 scheme_exact_nearintents adapter + Quietmark confidential bridge
+- packages/mcp — Keyless read-only & verification MCP server (4 tools)
+- packages/mocklog — Byte-identical mock transparency log (534/534 valid, 5,371/5,371 tampers rejected vs official SDK 0.9.8)
+- packages/prover — Local Noir UltraHonk prover & differential fuzz suite (1,000 cases, 0 disagreements)
+- services/relayer — Self-operated head relayer, TDX notary verifier & read-only REST API (128 MiB Docker cap)
+- apps/web — Static audit console, /judges.html, standalone /verify.html, /llms.txt, strict CSP _headers
+- docs/SPEC.md — Protocol specification
+- docs/LEAK-STATS.md — Empirical leak baseline + arXiv:2606.26028 synthesis
+- docs/REDTEAM-REPORT.md — Internal blind adversarial review & remediation log (not externally audited)
+- THREAT-MODEL.md & visibility.json — 14-row Selective Visibility matrix & trust boundaries
+- evidence.json — Machine-readable verification ledger

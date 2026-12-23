@@ -294,19 +294,19 @@ export function renderExplorerView(container: HTMLElement): {
       <section class="card" id="live-tdx-card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Live Intel TDX Enclave Verifier (Fresh 32-Byte Nonce)</h2>
-            <p class="card-desc">Generates a fresh 32-byte browser CSPRNG nonce, fetches live <code>/tee/attestation</code>, <code>/tee/info</code>, and <code>/tee/notary</code> from NEAR Intents, and audits all 7 attestation checks honestly.</p>
+            <h2 class="card-title">Live Intel TDX Enclave + @phala/dcap-qvl Verifier (Fresh 32-Byte Nonce)</h2>
+            <p class="card-desc">Generates a fresh 32-byte browser CSPRNG nonce, fetches live <code>/tee/attestation</code>, <code>/tee/info</code>, and <code>/tee/notary</code> from NEAR Intents, and cryptographically verifies Intel Production Root CA -> PCK cert chain -> ECDSA-P256 -> TCB status via pure-JS <code>@phala/dcap-qvl</code>.</p>
           </div>
           <div class="btn-group">
-            <span class="pill pill--amber" id="tdx-score-pill">Ready · Browser max 5/7</span>
-            <button type="button" class="btn btn--primary" id="btn-run-tdx">Verify Live Intel TDX Enclave Now</button>
+            <span class="pill pill--amber" id="tdx-score-pill">Ready · Browser max 6/7 (CLI 7/7)</span>
+            <button type="button" class="btn btn--primary" id="btn-run-tdx">Verify Live Intel TDX + DCAP Now</button>
           </div>
         </div>
 
         <div id="tdx-live-result">
           <div class="kv-item">
-            <div class="kv-k">Honest Attestation Scope</div>
-            <div class="kv-v">Click <strong>Verify Live Intel TDX Enclave Now</strong> to verify live nonce freshness, notary key binding, <code>report_data</code> SHA-256, Intel TDX v4/v5 binary non-debug quote, and <code>app_compose ↔ C1.WITNESS_KEY()</code> (<code>598165a1…1101</code>). Browser cannot inspect peer TLS SPKI (CLI 6/7); Intel PCK root chain requires external <code>dstack-verifier</code> (7/7).</div>
+            <div class="kv-k">Honest Attestation Scope (Browser 6/7 · CLI 7/7)</div>
+            <div class="kv-v">Click <strong>Verify Live Intel TDX + DCAP Now</strong> to verify live nonce freshness, notary key binding, <code>report_data</code> SHA-256, Intel TDX v4/v5 binary non-debug quote, <code>app_compose ↔ C1.WITNESS_KEY()</code> (<code>598165a1…1101</code>), and <strong>Intel Production Root CA + PCK cert chain + ECDSA-P256 + TCB status</strong> via <code>@phala/dcap-qvl</code>. Only peer TLS SPKI (#6) is unavailable in browsers and passes in single-file CLI (<code>quietmark-verify.mjs --live</code>, 7/7).</div>
           </div>
         </div>
       </section>
@@ -520,7 +520,7 @@ export function renderExplorerView(container: HTMLElement): {
   const tdxResultHost = container.querySelector<HTMLElement>("#tdx-live-result")!;
 
   function renderTdxLiveReport(rep: LiveTdxReport) {
-    const allBrowserPassed = rep.passedCount >= 5;
+    const allBrowserPassed = rep.passedCount >= 6;
     tdxScorePill.className = allBrowserPassed ? "pill pill--teal" : "pill pill--crimson";
     tdxScorePill.innerHTML = `<span class="dot"></span>${esc(rep.scoreLabel)}`;
 
@@ -586,7 +586,7 @@ export function renderExplorerView(container: HTMLElement): {
       tdxResultHost.innerHTML = `<div class="kv-item" style="border-color:var(--signal-crimson);"><div class="kv-k">Live TDX Probe Error</div><div class="kv-v">${esc(err instanceof Error ? err.message : String(err))}</div></div>`;
     } finally {
       btnRunTdx.disabled = false;
-      btnRunTdx.textContent = "Verify Live Intel TDX Enclave Now";
+      btnRunTdx.textContent = "Verify Live Intel TDX + DCAP Now";
     }
   });
 
