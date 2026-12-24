@@ -67,6 +67,12 @@ function bootstrap() {
             >/llms.txt ↗</a>
             <a
               class="pill pill--link"
+              href="https://youtu.be/4C746y_iOOA"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Demo Video ↗</a>
+            <a
+              class="pill pill--link"
               href="https://github.com/sidecoo/quietmark"
               target="_blank"
               rel="noopener noreferrer"

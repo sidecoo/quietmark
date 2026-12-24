@@ -233,6 +233,7 @@ function bootstrapJudges(): void {
               <a class="pill pill--link" href="./index.html">Full Console ↗</a>
               <a class="pill pill--link" href="./verify.html" target="_blank" rel="noopener noreferrer">Offline verify.html ↗</a>
               <a class="pill pill--link" href="./llms.txt" target="_blank" rel="noopener noreferrer">/llms.txt ↗</a>
+              <a class="pill pill--link" href="https://youtu.be/4C746y_iOOA" target="_blank" rel="noopener noreferrer">Demo Video ↗</a>
               <a class="pill pill--link" href="https://github.com/sidecoo/quietmark" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
             </div>
           </div>

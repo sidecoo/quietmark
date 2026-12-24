@@ -360,6 +360,9 @@ describe("Web Console Cryptography, Security & Data Integrity", () => {
     expect(verifyHtml).toContain(`script-src '${expectedHash}'`);
     expect(verifyHtml).toContain("https://pccs.phala.network");
     expect(headers).toContain("Content-Security-Policy:");
+    expect(headers).toContain("/verify\n");
+    expect(headers).toContain("/verify.html\n");
+    expect(headers).toContain("! Content-Security-Policy");
     expect(headers).toContain(`script-src '${expectedHash}'`);
     expect(headers).toContain("https://pccs.phala.network");
     expect(headers).toContain("X-Frame-Options: DENY");

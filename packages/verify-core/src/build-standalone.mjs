@@ -146,12 +146,13 @@ const headersContent = `/*
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-/verify.html
+/verify
+  ! Content-Security-Policy
   Content-Security-Policy: ${verifyHeaderCsp}
-  X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
-  Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/verify.html
+  ! Content-Security-Policy
+  Content-Security-Policy: ${verifyHeaderCsp}
 `;
 const headersFile = path.join(outDir, "_headers");
 fs.writeFileSync(headersFile, headersContent, "utf8");
