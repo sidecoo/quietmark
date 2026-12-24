@@ -103,7 +103,7 @@ export const BSC_TOKENS_DATA = bscTokensJson as {
   readonly bsc_tokens: readonly BscTokenEntry[];
 };
 
-/** Live BSC Testnet (Chain 97) deployed contracts & on-chain head sync (Sourcify verified match). */
+/** Archived BSC Testnet (Chain 97) historical deployment & leaf #17,202 proof (Sourcify verified match). */
 export const LIVE_CHAIN97_DEPLOYMENT = {
   chainId: 97,
   network: "BSC Testnet (Chain 97)",
@@ -243,6 +243,118 @@ export const LOG_CLOCK_SAMPLE_HEADS: readonly LogClockHead[] = [
   { index: 3, label: "H3", size: 17112, acceptedAtMin: 30 },
   { index: 4, label: "H4", size: 17150, acceptedAtMin: 44 },
 ];
+
+export const MAINNET_PIPELINE_STAGES = [
+  {
+    id: 1,
+    code: "01 / IDENTITY",
+    title: "ERC-8004 Registration & NEAR TEE Signers",
+    badge: "BSC MAINNET · CHAIN 56",
+    badgeTone: "teal" as const,
+    summary:
+      "Payer A (#425330) and Payee B (#425331) hold independent identities on the official BSC Mainnet ERC-8004 IdentityRegistry. B registers its NEAR Intel TDX enclave EVM address (0x93cb…215a) on C3 QuietmarkRatings.",
+    publicState: [
+      "IdentityRegistry: 0x8004A169...a432 (Official ERC-8004 v2.0.0)",
+      "Payer A agentId = 425330 (TEE signer 0x489e...e681)",
+      "Payee B agentId = 425331 (TEE invoiceKey 0x93cb...215a)",
+    ],
+    privateState: [
+      "Payee B's NEAR Intents account ID (never written to ERC-8004)",
+      "Payer A's NEAR Intents funding source & confidential balances",
+    ],
+  },
+  {
+    id: 2,
+    code: "02 / INVOICE",
+    title: "x402 Challenge & NEAR TEE EIP-712 Invoice",
+    badge: "BSC MAINNET · x402 v2",
+    badgeTone: "teal" as const,
+    summary:
+      "Payee B quotes the job via x402 scheme_exact_nearintents with a NEAR Intel TDX EIP-712 Invoice binding salted SHA-256 commitments Cp (recipient) and Cprice (exact asset + amount) plus minTier = T1.",
+    publicState: [
+      "Cp = SHA-256('quietmark/payee/v1' || 0x00 || recipient || 0x00 || salt)",
+      "Cprice = SHA-256('quietmark/price/v1' || 0x00 || asset || 0x00 || amount || 0x00 || priceSalt)",
+      "minTier = T1 (≥ $1.00 USD face value)",
+    ],
+    privateState: [
+      "Exact invoice price: 1.50 USDT (off-chain witness only)",
+      "Exact stablecoin choice & payee NEAR account + 32-byte salts",
+    ],
+  },
+  {
+    id: 3,
+    code: "03 / SETTLE",
+    title: "NEAR Intents Confidential Transfer & Transparency Log",
+    badge: "BSC MAINNET · LEAF #17,394",
+    badgeTone: "teal" as const,
+    summary:
+      "Payer A settles 1.50 USDT via NEAR Intents Confidential Balances with reference = sha256:R. The transparency log commits SHA-256(opening) at leaf #17,394; C1.submitHead advances head #1 (17,360 → 17,405, 400,550 gas).",
+    publicState: [
+      "Log leaf #17,394 anchored in C1 head #1 (size 17,405)",
+      "submitHead tx: 0x67ed8d85...0843 (strict Ed25519 + RFC 6962 consistency)",
+      "Live NEAR Intel TDX enclave verified via @phala/dcap-qvl (CLI 7/7 · Browser 6/7)",
+    ],
+    privateState: [
+      "Receipt opening JSON (action, createdAt, resourceId, salt)",
+      "Receipt terms JSON (amount, asset, recipient, confidential: true)",
+      "Payer & payee FAR confidential balances",
+    ],
+  },
+  {
+    id: 4,
+    code: "04 / PROVE",
+    title: "Local Noir UltraHonk ZK Proof",
+    badge: "BSC MAINNET · 9,536 B PROOF",
+    badgeTone: "teal" as const,
+    summary:
+      "Payer A proves locally in Noir (nargo 1.0.0 + Barretenberg 6.0.0 UltraHonk ZK) that the hidden receipt matches entry, R, Cp, Cprice, nullifier, and payment ≥ minUnits[T1] — without revealing price, asset, or recipient.",
+    publicState: [
+      "11 public field elements (entry, R, Cp, Cprice, nullifier limbs + minUnits)",
+      "Proof size: 9,536 bytes (413 ms offline bb.js verify)",
+      "Single-contract C2 HonkVerifier (--optimized): 745,973 gas (3.47× vs 2.59M)",
+    ],
+    privateState: [
+      "Full opening (≤ 384 B) & terms (≤ 768 B) witnesses",
+      "32-byte salt, 32-byte priceSalt, resourceId correlation ID",
+    ],
+  },
+  {
+    id: 5,
+    code: "05 / VERIFY",
+    title: "BSC Mainnet QuietmarkRatings.submit()",
+    badge: "BSC MAINNET · BLOCK 140,276,756",
+    badgeTone: "teal" as const,
+    summary:
+      "C3 QuietmarkRatings verifies a != b, distinct ERC-8004 owners, !C1.frozen(), RFC 6962 inclusion at leaf #17,394, single-use nullifier & jobId, log-clock revocation cutoff, C2 UltraHonk proof, and NEAR TEE EIP-712 PaidRating.",
+    publicState: [
+      "submit tx: 0x76bfa242...7e9c (1,556,618 gas, Block #140,276,756)",
+      "Stored: a=425330, b=425331, tier=T1, rating=95/100, leafIndex=17,394",
+      "All 3 contracts (C1/C2/C3) Sourcify verified (match)",
+    ],
+    privateState: [
+      "Zero dollar amount or stablecoin identifier on chain",
+      "Zero NEAR account ID or balance on chain",
+    ],
+  },
+  {
+    id: 6,
+    code: "06 / MIRROR",
+    title: "Official BSC Mainnet ERC-8004 Mirror",
+    badge: "BSC MAINNET · MIRRORED",
+    badgeTone: "teal" as const,
+    summary:
+      "C3 mirrors the verified paid rating into official Mainnet ERC-8004 ReputationRegistry (tag1='quietmark-paid', tag2='T1', value=95). Any router or keyless @quietmark/mcp client can verify it in 1 read-only RPC call.",
+    publicState: [
+      "ReputationRegistry: 0x8004BAa1...9b63 (permissionless retryMirror() safeguard)",
+      "getSummary(425331, [C3], 'quietmark-paid', 'T1') => [1, 95, 0]",
+      "Disclosure: Rating #0 (#425330 → #425331) is a self-funded demonstration rating",
+    ],
+    privateState: [
+      "Exact payment amount (1.50 USDT), asset, and payee NEAR account stay hidden behind Cp/Cprice",
+      "Agent FAR balances and unrated confidential transfers stay off public chains",
+    ],
+  },
+] as const;
 
 export const PIPELINE_STAGES = [
   {

@@ -40,23 +40,19 @@ function bootstrap() {
             <div>
               <h1 class="brand-title">
                 Quietmark
-                <span class="pill pill--teal">v3.0</span>
+                <span class="pill pill--teal">BSC Mainnet</span>
               </h1>
-              <p class="brand-sub">Confidential ERC-8004 Agent Commerce &amp; Zero-Knowledge Reputation on BNB Chain</p>
+              <p class="brand-sub">Private Payment-Backed Reputation for ERC-8004 AI Agents on BNB Chain</p>
             </div>
           </div>
           <div class="telemetry-strip">
-            <span class="pill pill--amber" id="masthead-log-pill"><span class="dot"></span>Connecting to BSC Mainnet RPC…</span>
-            <a
-              class="pill pill--teal"
-              href="./judges.html"
-            >30s Judge Verification ↗</a>
+            <span class="pill pill--ice" id="masthead-log-pill"><span class="dot"></span>Connecting to BSC Mainnet RPC…</span>
             <a
               class="pill pill--link"
               href="${LIVE_CHAIN56_DEPLOYMENT.explorerBase}/address/${LIVE_CHAIN56_DEPLOYMENT.contracts[2].address}"
               target="_blank"
               rel="noopener noreferrer"
-            >BSC Mainnet Live (Chain 56) ↗</a>
+            >BSC Mainnet C3 ↗</a>
             <a
               class="pill pill--link"
               href="./verify.html"
@@ -78,10 +74,19 @@ function bootstrap() {
           </div>
         </div>
 
-        <p class="masthead-pitch">
-          <strong>Solving both halves of the ERC-8004 trust deadlock (<a href="https://arxiv.org/abs/2606.26028" target="_blank" rel="noopener noreferrer">arXiv:2606.26028</a> + our 99.8% BSC leak baseline).</strong>
-          Unbacked ERC-8004 reviews on BSC are 59.2% Sybil (77.9% zeroed after filtering), yet public on-chain payments expose prices and client lists for 99.8% of agents. Quietmark settles via <strong>x402 <code>scheme_exact_nearintents</code> + NEAR Confidential Balances</strong> (verified via <code>@phala/dcap-qvl</code> Intel TDX Root CA) and proves payment in local <strong>Noir UltraHonk</strong> — publishing only <strong>tier ≥ T</strong> and rating to BSC Mainnet &amp; official ERC-8004.
-        </p>
+        <div class="hero-banner">
+          <div class="hero-copy">
+            <h2 class="hero-headline">
+              Verified AI agent reputation backed by real private payments — proves you paid, hides how much.
+            </h2>
+            <p class="hero-sub">
+              Settles privately on <strong>NEAR Intents</strong>, proves payment ≥ tier in local <strong>Noir UltraHonk</strong>, and mirrors directly to official <strong>BSC Mainnet ERC-8004</strong> — keeping invoice prices, balances, and client graphs off chain.
+            </p>
+          </div>
+          <a class="btn btn--primary hero-cta" href="./judges.html">
+            Open 30-Second Judge Audit ↗
+          </a>
+        </div>
 
         <div class="kpi-region">
           <div class="kpi-grid">

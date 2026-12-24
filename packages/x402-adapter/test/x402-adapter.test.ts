@@ -535,4 +535,207 @@ describe("@quietmark/x402-adapter (scheme_exact_nearintents v2)", () => {
     assert.equal(planNoExpected.recoveredInvoiceSigner?.toLowerCase(), testSigner.address.toLowerCase());
     assert.equal(planNoExpected.invoiceSignatureValid, null);
   });
+
+  it("blocks cross-resource receipt substitution even when destination amount and recipient match", () => {
+    const resourceCheap = {
+      url: "https://api.quietmark-agent.example/v1/cheap-ping",
+      description: "Basic ping endpoint",
+      mimeType: "application/json",
+    };
+    const resourcePremium = {
+      url: "https://api.quietmark-agent.example/v1/premium-research",
+      description: "High-value alpha research endpoint",
+      mimeType: "application/json",
+    };
+
+    const cheapUnquoted = buildUnquotedPaymentRequired({
+      resource: resourceCheap,
+      destination: DESTINATION,
+      origins: [ORIGIN_ARB],
+    }).paymentRequired.accepts[0]!;
+
+    const premiumUnquoted = buildUnquotedPaymentRequired({
+      resource: resourcePremium,
+      destination: DESTINATION,
+      origins: [ORIGIN_ARB],
+    }).paymentRequired.accepts[0]!;
+
+    const refundDeadline = "2026-12-25T18:00:00Z";
+    const nowSecs = Math.floor(Date.parse("2026-12-25T17:55:00Z") / 1000);
+    const depositAddress = "0x3a64c56085ED136a8744D52bE956396624a730F1";
+    const amountIn = "1509500";
+    const expectedDestAsset = "nep141:bsc-0x55d398326f99059ff775485246999027b3197955.omft.near";
+
+    // Legitimate quote minted strictly for resourceCheap
+    const cheapToken = mintOperationToken({
+      keyId: "k1",
+      keySecret: FACILITATOR_KEYS.k1,
+      refundDeadline,
+      network: cheapUnquoted.network,
+      payTo: depositAddress,
+      asset: cheapUnquoted.asset,
+      amount: amountIn,
+      resourceUrl: resourceCheap.url,
+      destination: DESTINATION,
+    });
+
+    const cheapQuoted = applyQuoteToRequirements({
+      resource: resourceCheap,
+      unquotedEntry: cheapUnquoted,
+      quote: { depositAddress, amountIn, refundDeadline, operationToken: cheapToken.token },
+    }).quotedEntry;
+
+    const cheapTransfer = buildTransferPaymentSignature({
+      resourceUrl: resourceCheap.url,
+      quotedEntry: cheapQuoted,
+      transactionId: "0x2222222222222222222222222222222222222222222222222222222222222222",
+    }).payload;
+
+    const delivery = {
+      status: "SUCCESS" as const,
+      depositAddress,
+      originPayer: "0x2527D02599Ba641c19Fea793Cd0f9A6e8457c317",
+      originDepositedAmount: amountIn,
+      quoteRequest: {
+        destinationAsset: expectedDestAsset,
+        recipient: DESTINATION.recipient,
+        amount: DESTINATION.amount,
+      },
+    };
+
+    const store = new InMemoryConsumptionStore();
+
+    // Attack A1: replay original cheapTransfer verbatim against resourcePremium
+    const subVerbatim = settleNearIntentsTransfer({
+      paymentPayload: cheapTransfer,
+      paymentRequirements: premiumUnquoted,
+      expectedResourceUrl: resourcePremium.url,
+      facilitatorKeys: FACILITATOR_KEYS,
+      expectedOneClickDestinationAsset: expectedDestAsset,
+      consumptionStore: store,
+      nowSecs,
+      delivery,
+    });
+    assert.equal(subVerbatim.response.success, false);
+    assert.equal(subVerbatim.response.errorReason, X402_ERROR_CODES.INVALID_CREDENTIAL);
+    assert.equal(store.has(buildConsumptionKey(cheapQuoted)), false);
+
+    // Attack A2: attacker rewrites payload.resource.url to resourcePremium while keeping cheapToken
+    const forgedResourceTransfer = buildTransferPaymentSignature({
+      resourceUrl: resourcePremium.url,
+      quotedEntry: cheapQuoted,
+      transactionId: "0x2222222222222222222222222222222222222222222222222222222222222222",
+    }).payload;
+    const subRewritten = settleNearIntentsTransfer({
+      paymentPayload: forgedResourceTransfer,
+      paymentRequirements: premiumUnquoted,
+      expectedResourceUrl: resourcePremium.url,
+      facilitatorKeys: FACILITATOR_KEYS,
+      expectedOneClickDestinationAsset: expectedDestAsset,
+      consumptionStore: store,
+      nowSecs,
+      delivery,
+    });
+    assert.equal(subRewritten.response.success, false);
+    assert.equal(subRewritten.response.errorReason, X402_ERROR_CODES.INVALID_CREDENTIAL);
+    assert.equal(store.has(buildConsumptionKey(cheapQuoted)), false);
+
+    // Legitimate settlement on resourceCheap still succeeds exactly once
+    const legit = settleNearIntentsTransfer({
+      paymentPayload: cheapTransfer,
+      paymentRequirements: cheapUnquoted,
+      expectedResourceUrl: resourceCheap.url,
+      facilitatorKeys: FACILITATOR_KEYS,
+      expectedOneClickDestinationAsset: expectedDestAsset,
+      consumptionStore: store,
+      nowSecs,
+      delivery,
+    });
+    assert.equal(legit.response.success, true);
+    assert.equal(store.has(buildConsumptionKey(cheapQuoted)), true);
+  });
+
+  it("defeats concurrent double-settlement race: strictly 1 winner and N-1 duplicate_settlement rejections", async () => {
+    const unquoted = buildUnquotedPaymentRequired({
+      resource: RESOURCE,
+      destination: DESTINATION,
+      origins: [ORIGIN_ARB],
+    }).paymentRequired.accepts[0]!;
+
+    const refundDeadline = "2026-12-25T18:00:00Z";
+    const nowSecs = Math.floor(Date.parse("2026-12-25T17:55:00Z") / 1000);
+    const depositAddress = "0x9f14c56085ED136a8744D52bE956396624a730A9";
+    const depositMemo = "qm-race-memo-01";
+    const amountIn = "1509500";
+    const expectedDestAsset = "nep141:bsc-0x55d398326f99059ff775485246999027b3197955.omft.near";
+
+    const minted = mintOperationToken({
+      keyId: "k1",
+      keySecret: FACILITATOR_KEYS.k1,
+      refundDeadline,
+      network: unquoted.network,
+      payTo: depositAddress,
+      depositMemo,
+      asset: unquoted.asset,
+      amount: amountIn,
+      resourceUrl: RESOURCE.url,
+      destination: DESTINATION,
+    });
+
+    const quoted = applyQuoteToRequirements({
+      resource: RESOURCE,
+      unquotedEntry: unquoted,
+      quote: { depositAddress, depositMemo, amountIn, refundDeadline, operationToken: minted.token },
+    }).quotedEntry;
+
+    const transferPayload = buildTransferPaymentSignature({
+      resourceUrl: RESOURCE.url,
+      quotedEntry: quoted,
+      transactionId: "0x3333333333333333333333333333333333333333333333333333333333333333",
+    }).payload;
+
+    const delivery = {
+      status: "SUCCESS" as const,
+      depositAddress,
+      depositMemo,
+      originPayer: "0x2527D02599Ba641c19Fea793Cd0f9A6e8457c317",
+      originDepositedAmount: amountIn,
+      destinationTxHash: "0x76bfa242f20f3fee432f2ce774341143f4bfbdf924aefd575b8d752b3aec7e9c",
+      quoteRequest: {
+        destinationAsset: expectedDestAsset,
+        recipient: DESTINATION.recipient,
+        amount: DESTINATION.amount,
+      },
+    };
+
+    const store = new InMemoryConsumptionStore();
+    const CONCURRENCY = 10;
+
+    // Simulate 10 parallel HTTP handlers racing on the same payment instrument
+    const results = await Promise.all(
+      Array.from({ length: CONCURRENCY }, () =>
+        Promise.resolve().then(() =>
+          settleNearIntentsTransfer({
+            paymentPayload: transferPayload,
+            paymentRequirements: unquoted,
+            expectedResourceUrl: RESOURCE.url,
+            facilitatorKeys: FACILITATOR_KEYS,
+            expectedOneClickDestinationAsset: expectedDestAsset,
+            consumptionStore: store,
+            nowSecs,
+            delivery,
+          }),
+        ),
+      ),
+    );
+
+    const winners = results.filter((r) => r.response.success);
+    const duplicates = results.filter(
+      (r) => !r.response.success && r.response.errorReason === X402_ERROR_CODES.DUPLICATE_SETTLEMENT,
+    );
+
+    assert.equal(winners.length, 1);
+    assert.equal(duplicates.length, CONCURRENCY - 1);
+    assert.equal(store.has(buildConsumptionKey(quoted)), true);
+  });
 });

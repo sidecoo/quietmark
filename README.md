@@ -1,41 +1,31 @@
 # Quietmark
 
-**Payment-backed reputation for ERC-8004 agents on BNB Chain, settled privately via NEAR Intents Confidential Balances (with native Intel TDX EIP-712 signing) and verified with Noir UltraHonk zero-knowledge proofs.**
+[![CI](https://github.com/sidecoo/quietmark/actions/workflows/ci.yml/badge.svg)](https://github.com/sidecoo/quietmark/actions/workflows/ci.yml)
+
+**Verified AI agent reputation backed by real private payments — proves you paid, hides how much.**
+
+Payment-backed reputation for ERC-8004 agents on BNB Chain, settled privately via NEAR Intents Confidential Balances (with native Intel TDX EIP-712 signing) and verified with Noir UltraHonk zero-knowledge proofs.
 
 - **Track & Nomination:** BNB Chain Privacy Hackathon — NEAR Intents (Confidential Intents), category *Confidential Agents*
-- **Live Web Console:** [https://quietmark.sidecoo.com](https://quietmark.sidecoo.com) · **30-Second Wallet-Free Judge Dashboard:** [https://quietmark.sidecoo.com/judges.html](https://quietmark.sidecoo.com/judges.html) · **Standalone Offline Verifier:** [https://quietmark.sidecoo.com/verify.html](https://quietmark.sidecoo.com/verify.html) · **Machine Audit Index:** [`/llms.txt`](https://quietmark.sidecoo.com/llms.txt)
-- **Public Repository:** [https://github.com/sidecoo/quietmark](https://github.com/sidecoo/quietmark)
-- **BSC Mainnet End-to-End Rating Tx:** [`0x76bfa242…7e9c`](https://bscscan.com/tx/0x76bfa242f20f3fee432f2ce774341143f4bfbdf924aefd575b8d752b3aec7e9c) *(Chain 56, Block `140,276,756`, `mirrored = true` into official ERC-8004 `ReputationRegistry`)*
-- **Demo Video:** [https://youtu.be/4C746y_iOOA](https://youtu.be/4C746y_iOOA) *(1:50 · English narration via text-to-speech)*
-- **License:** MIT ([`LICENSE`](LICENSE))
-- **Environment Labels:** **live mainnet** (BSC Chain 56 contracts 3/3 Sourcify verified (`match`), official ERC-8004 v2.0.0 mirror, production NEAR Intents Confidential Balances & Intel TDX `/tee/*` verified via `@phala/dcap-qvl`), **testnet** (archived Chain 97 deployment & leaf `#17,202` proof), **simulated** (byte-identical mock log in local E2E & CI), **self-operated** (head relayer & static web console).
+- **Live Web Console:** [https://quietmark.sidecoo.com](https://quietmark.sidecoo.com) · **30-Second Judge Dashboard:** [https://quietmark.sidecoo.com/judges.html](https://quietmark.sidecoo.com/judges.html) · **Offline Verifier:** [https://quietmark.sidecoo.com/verify.html](https://quietmark.sidecoo.com/verify.html) · **Machine Index:** [`/llms.txt`](https://quietmark.sidecoo.com/llms.txt)
+- **Public Repository:** [https://github.com/sidecoo/quietmark](https://github.com/sidecoo/quietmark) · **Demo Video:** [https://youtu.be/4C746y_iOOA](https://youtu.be/4C746y_iOOA) *(1:50)* · **License:** MIT ([`LICENSE`](LICENSE))
+- **Environment Labels:** **live mainnet** (BSC Chain 56 `C1/C2/C3` 3/3 Sourcify verified (`match`), official ERC-8004 v2.0.0 mirror, production NEAR Intents Confidential Balances & Intel TDX `/tee/*` verified via `@phala/dcap-qvl`), **testnet** (archived Chain 97 deployment & leaf `#17,202` proof), **simulated** (byte-identical mock log in local E2E & CI), **self-operated** (head relayer & static web console).
 
 ---
 
-## Verify in 30–60 Seconds
+## 60 Seconds for Judges — Do This → See That
 
-Auditors and judges can independently verify Quietmark's live BSC Mainnet transaction, 1-byte tamper resistance, Intel TDX DCAP Root CA chain, and local E2E pipeline without a wallet, backend, or static screenshot:
+No wallet, backend, or screenshot trust required:
 
-```sh
-# 1. Decode live BSC Mainnet tx 0x76bfa242... directly from RPC, verify Witness Ed25519 + RFC 6962
-#    inclusion (leaf #17,394) + NEAR TEE EIP-712 signers + live C2 HonkVerifier.verify() + official
-#    Mainnet ERC-8004 mirror + live NEAR Intel TDX enclave with TLS SPKI & @phala/dcap-qvl Intel
-#    Production Root CA + TCB check (7/7 PASS, zero npm install needed):
-node dist/quietmark-verify.mjs --live
-
-# 2. Air-gapped offline Noir UltraHonk pairing verification via @aztec-foundation/bb.js (~413 ms):
-node dist/quietmark-verify.mjs --bundle packages/verify-core/fixtures/mainnet-chain56-bundle.json
-
-# 3. Wallet-free 30-second live browser audit (BSC Mainnet + 3x 1-byte tamper lab + Browser 6/7 DCAP):
-#    Open https://quietmark.sidecoo.com/judges.html  (or offline https://quietmark.sidecoo.com/verify.html)
-
-# 4. Reproduce the full local Chain-97 Anvil fork E2E pipeline (29.6 s):
-npm install
-node scripts/e2e-local.mjs
-```
-
-Expected output of `node dist/quietmark-verify.mjs --live`:
-- **OVERALL: PASS** — Witness Ed25519 `VALID`, RFC 6962 Inclusion (`leaf #17,394`) `VALID`, Recomputed `R` & NEAR TEE EIP-712 Signers (`#425330` & `#425331`) `VALID`, Live BSC Mainnet `C1` + `C2 HonkVerifier.verify()` + `C3` + Official ERC-8004 `getSummary = [1, 95, 0]` `VERIFIED_LIVE`, Live NEAR Intel TDX **`CLI 7/7 · DCAP TCB=UpToDate`** (pure-JS `@phala/dcap-qvl` Intel Production Root CA -> PCK cert chain -> CRLs -> QE Report -> ECDSA-P256 + live peer TLS SPKI SHA-256).
+| # | Do this | You'll see |
+|---:|---|---|
+| 1 | Open [quietmark.sidecoo.com](https://quietmark.sidecoo.com) | Read-only BSC Mainnet verification runs automatically on load: green verified status for **leaf `#17,394`** (`1.50 USDT` confidential transfer), `C1`/`C2`/`C3` (**3/3 Sourcify `match`**), and official ERC-8004 `95/100 (T1)`. |
+| 2 | Open [quietmark.sidecoo.com/judges.html](https://quietmark.sidecoo.com/judges.html) | 30-second live browser audit: BSC Mainnet calldata decode, **3× 1-byte tamper rejections** (including live `C2 HonkVerifier.verify()`), live NEAR Intel TDX DCAP (**Browser `6/7`**), and **1-click x402 `scheme_exact_nearintents` + keyless `@quietmark/mcp`** live check. |
+| 3 | Run `node dist/quietmark-verify.mjs --live` *(zero `npm install`)* | **OVERALL: PASS** — Witness Ed25519 `VALID`, RFC 6962 inclusion (`leaf #17,394`) `VALID`, NEAR TEE EIP-712 signers (`#425330`/`#425331`) `VALID`, live `C2 HonkVerifier.verify()` + ERC-8004 `[1, 95, 0]`, and live Intel TDX **`7/7` DCAP** (Intel Production Root CA + live TLS SPKI SHA-256). |
+| 4 | Run `node dist/quietmark-verify.mjs --bundle packages/verify-core/fixtures/mainnet-chain56-bundle.json` | Air-gapped offline Noir UltraHonk pairing verification via `@aztec-foundation/bb.js` in **~413 ms**. |
+| 5 | Inspect BSC Mainnet [`0x76bfa242…7e9c`](https://bscscan.com/tx/0x76bfa242f20f3fee432f2ce774341143f4bfbdf924aefd575b8d752b3aec7e9c) | Block `140,276,756`, `1,556,618` gas, `mirrored = true` into official ERC-8004 `ReputationRegistry` (`0x8004BAa1…9b63`) with zero exact price or NEAR account exposed on chain. |
+| 6 | Run `npm install && npm test` | **168/168 PASS** across SDK, MockLog, Noir circuit, `verify-core`, `x402` (`scheme_exact_nearintents` incl. cross-resource substitution & concurrent double-settlement defenses), and keyless `@quietmark/mcp`. |
+| 7 | Run `node scripts/e2e-local.mjs` | Full local Chain-97 Anvil fork end-to-end reproduction in **29.6 s**. |
 
 ---
 
@@ -194,14 +184,15 @@ All numbers below match raw command logs committed in `reports/` and indexed in 
 | Live BSC Mainnet (Chain 56) End-to-End (`C1.submitHead` + `C3.submit` + Official ERC-8004 Mirror + NEAR TEE Signing) | **PASS (`mirrored = true`, 3/3 Sourcify)** | [`reports/E/mainnet-chain56-e2e.md`](reports/E/mainnet-chain56-e2e.md) |
 | Offline Foundry Suite (C1, Ed25519 RFC 8032 + Wycheproof + order-2L regression, RFC 6962, Verifier, C3 unit + `retryMirror` + 2 stateful invariants × 2,048 calls) | **84 / 84 PASS** | [`reports/D/forge-test.log`](reports/D/forge-test.log) |
 | Official BSC Testnet (Chain 97) ERC-8004 Fork Suite | **6 / 6 PASS** | [`reports/D/fork97-tests.log`](reports/D/fork97-tests.log) |
-| SDK, MockLog, Noir Circuit, Verify-Core, x402 Adapter & Keyless MCP Tests (`npm test`) | **166 / 166 PASS** | [`reports/D/npm-test.log`](reports/D/npm-test.log) · [`packages/verify-core/test/verify-core.test.ts`](packages/verify-core/test/verify-core.test.ts) · [`packages/x402-adapter/test/x402-adapter.test.ts`](packages/x402-adapter/test/x402-adapter.test.ts) · [`packages/mcp/test/mcp.test.ts`](packages/mcp/test/mcp.test.ts) |
+| SDK, MockLog, Noir Circuit, Verify-Core, x402 Adapter (incl. cross-resource substitution & concurrent double-settlement tests) & Keyless MCP Tests (`npm test`) | **168 / 168 PASS** | [`reports/D/npm-test.log`](reports/D/npm-test.log) · [`packages/verify-core/test/verify-core.test.ts`](packages/verify-core/test/verify-core.test.ts) · [`packages/x402-adapter/test/x402-adapter.test.ts`](packages/x402-adapter/test/x402-adapter.test.ts) · [`packages/mcp/test/mcp.test.ts`](packages/mcp/test/mcp.test.ts) |
 | Extended Circuit vs `strictCheck` Differential Fuzz (1,000 cases) | **0 disagreements** | [`reports/B/differential-1000.txt`](reports/B/differential-1000.txt) |
 | MockLog vs Official `@near-intents-agent-api/sdk` 0.9.8 Differential | **534 / 534 valid · 5,371 / 5,371 tampers rejected** | [`reports/C/differential.md`](reports/C/differential.md) |
 | C3 `QuietmarkRatings.sol` Mutation Testing | **12 / 12 killed (100%)** | [`reports/D/mutation.md`](reports/D/mutation.md) |
 | C1 `WitnessedLogClient.sol` & Ed25519 Mutation Testing | **All non-equivalent killed** | [`reports/A/mutation.md`](reports/A/mutation.md) |
 | Slither 0.11.6 & `forge lint` Static Analysis | **0 High · 0 real Medium** | [`reports/D/static-analysis.md`](reports/D/static-analysis.md) |
 | Relayer TEE Notary / Intel TDX v4 + Live Tile Consistency + Equivocation + REST API Tests | **18 / 18 PASS** | [`services/relayer/test/attestation.test.ts`](services/relayer/test/attestation.test.ts) |
-| Static Web Console Cryptography, Mainnet Bundle, XSS, CSP & Data Integrity Tests | **10 / 10 PASS** | [`apps/web/test/web.test.ts`](apps/web/test/web.test.ts) |
+| Static Web Console Cryptography, Mainnet Bundle, x402 Browser Binding, XSS, CSP & Data Integrity Tests | **11 / 11 PASS** | [`apps/web/test/web.test.ts`](apps/web/test/web.test.ts) |
+| Full-Repo GitHub Actions CI (`packages` + `web` + `relayer` + `contracts`) | **Configured (`.github/workflows/ci.yml`)** | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | Internal Blind Adversarial Security Review (not externally audited) & Remediation | **4 High + 4 Medium closed** | [`docs/REDTEAM-REPORT.md`](docs/REDTEAM-REPORT.md) |
 
 ### Measured Gas (BSC Mainnet Live & Chain-97 Prague Fork)
@@ -248,16 +239,16 @@ node dist/quietmark-verify.mjs --live
 # 2. Smart contracts (84 offline Foundry tests)
 cd contracts && forge test --no-match-path "test/*Fork*.t.sol"
 
-# 3. SDK, MockLog, Noir receipt circuit, verify-core, x402-adapter & keyless MCP (166 tests)
+# 3. SDK, MockLog, Noir receipt circuit, verify-core, x402-adapter & keyless MCP (168 tests)
 npm test
 
 # 4. Run the keyless MCP server over stdio (see packages/mcp/README.md)
 node packages/mcp/src/server.ts
 
-# 4. Relayer & TEE Notary / Intel TDX verifier (18 Vitest tests)
+# 5. Relayer & TEE Notary / Intel TDX verifier (18 Vitest tests)
 cd services/relayer && npm install && npm run typecheck && npm test
 
-# 5. Static Web Audit Console & Explorer (10 Vitest tests + zero-CDN static build)
+# 6. Static Web Audit Console & Explorer (11 Vitest tests + zero-CDN static build)
 cd apps/web && npm install && npm run typecheck && npm test && npm run build
 ```
 

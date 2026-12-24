@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: Packages (Typecheck & Tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install root workspace dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck packages
+        run: npm run typecheck
+
+      - name: Run package test suite (SDK, MockLog, Circuit, Verify-Core, x402, MCP)
+        run: npm test
+
+  web:
+    name: Web Console (Typecheck, Tests & Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install root workspace dependencies (shared verify-core)
+        run: npm ci --no-audit --no-fund
+
+      - name: Install web dependencies
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck web console
+        working-directory: apps/web
+        run: npm run typecheck
+
+      - name: Run web tests
+        working-directory: apps/web
+        run: npm test
+
+      - name: Build static web console
+        working-directory: apps/web
+        run: npm run build
+
+  relayer:
+    name: Relayer (Typecheck, Tests & Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: services/relayer/package-lock.json
+
+      - name: Install relayer dependencies
+        working-directory: services/relayer
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck relayer
+        working-directory: services/relayer
+        run: npm run typecheck
+
+      - name: Run relayer tests
+        working-directory: services/relayer
+        run: npm test
+
+      - name: Build relayer
+        working-directory: services/relayer
+        run: npm run build
+
+  contracts:
+    name: Contracts (Foundry Offline Suite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.6
+
+      - name: Run offline Foundry tests
+        working-directory: contracts
+        run: forge test --no-match-path "test/*Fork*.t.sol"

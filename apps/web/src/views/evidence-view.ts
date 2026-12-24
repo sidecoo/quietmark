@@ -75,7 +75,7 @@ export function renderEvidenceView(container: HTMLElement): void {
             </div>
             <div class="kpi-card">
               <div class="kpi-label">SDK, Circuit, Relayer, Verify-Core, x402, MCP &amp; Web</div>
-              <div class="kpi-value">166 + 18 + 10</div>
+              <div class="kpi-value">168 + 18 + 11</div>
               <div class="kpi-sub">1,000-case fuzz (0 disagree) · 5,371 tampers rejected · offline bb.js ZK · CLI 7/7 &amp; Browser 6/7 Intel DCAP</div>
             </div>
             <div class="kpi-card">

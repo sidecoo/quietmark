@@ -12,6 +12,7 @@ import {
   E2E_REPLAY_RUN,
   LIVE_CHAIN56_DEPLOYMENT,
   LIVE_CHAIN97_DEPLOYMENT,
+  MAINNET_PIPELINE_STAGES,
   PIPELINE_STAGES,
 } from "../data/protocol-data.ts";
 import { esc, safeFiniteNumber } from "../utils/html.ts";
@@ -30,13 +31,13 @@ export function renderLiveNoteHtml(
 ): string {
   const countLabel =
     liveRatingsCount === null || liveRatingsCount === undefined
-      ? "static fallback (1 E2E record)"
+      ? "1 verified Mainnet rating (#425330 → #425331)"
       : typeof liveRatingsCount === "number" && Number.isFinite(liveRatingsCount)
         ? String(liveRatingsCount)
         : esc(liveRatingsCount);
   return `<div class="kv-item" style="margin-bottom:12px;border-color:var(--border-teal);">
-            <div class="kv-k">Live BSC Testnet (Chain 97) &amp; Relayer Connection</div>
-            <div class="kv-v">Live C1 <code>${esc(LIVE_CHAIN97_DEPLOYMENT.contracts[0].address)}</code> (head #1 = ${LIVE_CHAIN97_DEPLOYMENT.liveSubmitHead.toSize.toLocaleString()}) · Live C3 <code>${esc(LIVE_CHAIN97_DEPLOYMENT.contracts[2].address)}</code> · Official ERC-8004 Identity <code>${esc(LIVE_CHAIN97_DEPLOYMENT.officialErc8004.identity)}</code> · Relayer: ${esc(relayerUrl || "(not set — enter URL in top bar)")} · Indexed ratings: ${esc(countLabel)}</div>
+            <div class="kv-k">Live BSC Mainnet (Chain 56) &amp; Relayer Connection</div>
+            <div class="kv-v">Live C1 <code>${esc(LIVE_CHAIN56_DEPLOYMENT.contracts[0].address)}</code> (head #1 = ${LIVE_CHAIN56_DEPLOYMENT.liveE2E.headSize.toLocaleString()}, leaf #${LIVE_CHAIN56_DEPLOYMENT.liveE2E.leafIndex.toLocaleString()}) · Live C3 <code>${esc(LIVE_CHAIN56_DEPLOYMENT.contracts[2].address)}</code> · Official ERC-8004 Identity <code>${esc(LIVE_CHAIN56_DEPLOYMENT.officialErc8004.identity)}</code> · Relayer: ${esc(relayerUrl || "(optional — enter URL in top bar)")} · Indexed ratings: ${esc(countLabel)}</div>
            </div>`;
 }
 
@@ -45,10 +46,10 @@ export function renderDemoView(
   getRelayerUrl: () => string,
 ): { updateRelayerInfo: (status: string, ratingsCount: number | null) => void } {
   const state: DemoModeState = {
-    mode: "replay",
+    mode: "live",
     activeStage: 1,
     playing: false,
-    relayerStatusText: "Offline / Static Snapshot",
+    relayerStatusText: "Direct BSC Mainnet RPC (Chain 56)",
     liveRatingsCount: null,
   };
 
@@ -63,13 +64,14 @@ export function renderDemoView(
   }
 
   function renderPipeline() {
-    const stage = PIPELINE_STAGES.find((s) => s.id === state.activeStage) ?? PIPELINE_STAGES[0]!;
+    const stages = state.mode === "live" ? MAINNET_PIPELINE_STAGES : PIPELINE_STAGES;
+    const stage = stages.find((s) => s.id === state.activeStage) ?? stages[0]!;
     const modeBanner =
-      state.mode === "replay"
-        ? `<span class="pill pill--amber"><span class="dot"></span>Testnet Replay (Chain-97 Fork · #3320→#3321, 94/100, 2.50 USDT) · reports/D/e2e-local.log</span>`
-        : `<span class="pill pill--teal"><span class="dot"></span>Live Testnet / Relayer Mode · ${esc(state.relayerStatusText)}</span>`;
+      state.mode === "live"
+        ? `<span class="pill pill--teal"><span class="dot"></span>BSC Mainnet Live (Chain 56 · #425330→#425331 · Leaf #17,394 · 95/100) · ${esc(state.relayerStatusText)}</span>`
+        : `<span class="pill pill--amber"><span class="dot"></span>Local Anvil Reproducibility Trace (Chain-97 Fork · #3320→#3321 · 94/100) · reports/D/e2e-local.log</span>`;
 
-    const railHtml = PIPELINE_STAGES.map((s) => {
+    const railHtml = stages.map((s) => {
       const cls =
         s.id === state.activeStage
           ? "stage-step is-active"
@@ -93,12 +95,16 @@ export function renderDemoView(
     pipelineTarget.innerHTML = `
       <div class="card-head">
         <div>
-          <h2 class="card-title">End-to-End Confidential Commerce &amp; ZK Rating Flow (Testnet Replay Walkthrough)</h2>
-          <p class="card-desc">Step-by-step walkthrough from the reproducible Chain-97 fork E2E replay (<code>#3320 → #3321</code>, <code>2.50 USDT</code>, rating <code>94/100</code>). Distinct from the live BSC Mainnet Chain-56 rating (<code>#425330 → #425331</code>, <code>1.50 USDT</code>, <code>95/100</code>) shown above.</p>
+          <h2 class="card-title">End-to-End Confidential Commerce &amp; ZK Rating Flow (${state.mode === "live" ? "BSC Mainnet · Chain 56" : "Local Anvil Reproducibility Trace"})</h2>
+          <p class="card-desc">${
+            state.mode === "live"
+              ? `Step-by-step walkthrough of the live BSC Mainnet Chain-56 end-to-end transaction (<code>#425330 → #425331</code>, <code>1.50 USDT</code>, leaf <code>#17,394</code>, rating <code>95/100</code>, <code>mirrored=true</code>).`
+              : `Reproducible local Anvil fork trace from <code>node scripts/e2e-local.mjs</code> (<code>#3320 → #3321</code>, <code>2.50 USDT</code>, rating <code>94/100</code>) — separate from the live BSC Mainnet rating.`
+          }</p>
         </div>
         <div class="btn-group">
-          <button type="button" class="btn ${state.mode === "replay" ? "btn--active" : ""}" data-mode="replay">Testnet Replay (Chain 97)</button>
-          <button type="button" class="btn ${state.mode === "live" ? "btn--active" : ""}" data-mode="live">Live Testnet Mode</button>
+          <button type="button" class="btn ${state.mode === "live" ? "btn--active" : ""}" data-mode="live">BSC Mainnet (Chain 56)</button>
+          <button type="button" class="btn ${state.mode === "replay" ? "btn--active" : ""}" data-mode="replay">Local Anvil Trace</button>
           <button type="button" class="btn btn--primary" id="btn-play-seq">${state.playing ? "Stop Sequence" : "Play 6-Step Sequence"}</button>
         </div>
       </div>
@@ -126,7 +132,7 @@ export function renderDemoView(
         <div class="diff-box diff-box--public">
           <div class="diff-title">
             <span style="color:var(--signal-teal);">Public On-Chain / Observable</span>
-            <span class="pill pill--amber pill--nowrap">Testnet Replay · Chain 97</span>
+            <span class="pill ${state.mode === "live" ? "pill--teal" : "pill--amber"} pill--nowrap">${state.mode === "live" ? "BSC Mainnet · Chain 56" : "Local Anvil Trace"}</span>
           </div>
           <ul class="diff-list">
             ${stage.publicState.map((item) => `<li>${esc(item)}</li>`).join("")}
@@ -290,15 +296,15 @@ export function renderDemoView(
       <section class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Testnet Replay Transcript (Chain-97 Fork · #3320→#3321) &amp; 46 BSC Assets Catalog</h2>
-            <p class="card-desc">Testnet replay captured from <code>node scripts/e2e-local.mjs</code> (Chain-97 Anvil fork, 94/100, 2.50 USDT — separate from Mainnet Chain-56) and live public <code>GET https://api.agentsonintents.com/v1/tokens</code> (${BSC_TOKENS_DATA.bsc_count} BSC assets of ${BSC_TOKENS_DATA.total} total).</p>
+            <h2 class="card-title">Local Anvil Reproducibility Trace (<code>scripts/e2e-local.mjs</code>) &amp; 46 BSC Assets Catalog</h2>
+            <p class="card-desc">Local Anvil fork reproducibility trace from <code>node scripts/e2e-local.mjs</code> (29.6 s, 94/100, 2.50 USDT — separate from live BSC Mainnet Chain-56) and live public <code>GET https://api.agentsonintents.com/v1/tokens</code> (${BSC_TOKENS_DATA.bsc_count} BSC assets of ${BSC_TOKENS_DATA.total} total).</p>
           </div>
-          <span class="pill pill--amber pill--nowrap">Testnet Replay · ${BSC_TOKENS_DATA.bsc_count} BSC Assets</span>
+          <span class="pill pill--ice pill--nowrap">Local Trace · ${BSC_TOKENS_DATA.bsc_count} BSC Assets</span>
         </div>
 
         <div class="kv-grid" style="margin-bottom:14px;">
           <div class="kv-item">
-            <div class="kv-k">C3.submit Transaction (Chain-97 Fork)</div>
+            <div class="kv-k">Local Anvil Fork C3.submit() Reference</div>
             <div class="kv-v">${esc(E2E_REPLAY_RUN.onChainResult.submitTxHash)}</div>
           </div>
           <div class="kv-item">

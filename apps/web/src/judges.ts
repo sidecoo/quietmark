@@ -17,6 +17,12 @@ import {
   MAINNET_CHAIN56_BUNDLE,
 } from "./data/protocol-data.ts";
 import { esc, shortHex } from "./utils/html.ts";
+import {
+  runBrowserMcpReputationCheck,
+  runBrowserX402BindingCheck,
+  type BrowserMcpQueryReport,
+  type BrowserX402CheckReport,
+} from "./x402-mcp-browser.ts";
 
 interface TamperAuditRow {
   readonly label: string;
@@ -36,6 +42,11 @@ interface JudgeAuditState {
   tamperRows: TamperAuditRow[];
   tdx: LiveTdxReport | null;
   tdxError: string | null;
+  x402McpRunning: boolean;
+  x402McpTab: "all" | "x402" | "mcp";
+  x402Report: BrowserX402CheckReport | null;
+  mcpReport: BrowserMcpQueryReport | null;
+  x402McpError: string | null;
 }
 
 const CLI_LIVE_CMD = "node dist/quietmark-verify.mjs --live";
@@ -55,7 +66,32 @@ function bootstrapJudges(): void {
     tamperRows: [],
     tdx: null,
     tdxError: null,
+    x402McpRunning: false,
+    x402McpTab: "all",
+    x402Report: null,
+    mcpReport: null,
+    x402McpError: null,
   };
+
+  async function runX402AndMcpCheck(): Promise<void> {
+    if (state.x402McpRunning) return;
+    state.x402McpRunning = true;
+    state.x402McpError = null;
+    paint();
+    try {
+      const [x402Report, mcpReport] = await Promise.all([
+        runBrowserX402BindingCheck(),
+        runBrowserMcpReputationCheck(LIVE_CHAIN56_DEPLOYMENT.liveE2E.payeeAgentId),
+      ]);
+      state.x402Report = x402Report;
+      state.mcpReport = mcpReport;
+    } catch (err) {
+      state.x402McpError = err instanceof Error ? err.message : String(err);
+    } finally {
+      state.x402McpRunning = false;
+      paint();
+    }
+  }
 
   async function runFullAudit(): Promise<void> {
     if (state.running) return;
@@ -157,6 +193,11 @@ function bootstrapJudges(): void {
 
     const step2Ok = state.tamperRows.length === 3 && state.tamperRows.every((r) => r.rejected);
     const step3Ok = state.tdx !== null && state.tdx.passedCount >= 6;
+    const step4Ok =
+      state.x402Report !== null &&
+      state.x402Report.ok &&
+      state.mcpReport !== null &&
+      state.mcpReport.ok;
     const allDone = state.elapsedMs !== null && !state.running;
     const overallPass = step1Ok && step2Ok && step3Ok;
 
@@ -346,16 +387,119 @@ function bootstrapJudges(): void {
             }
           </section>
 
-          <!-- Two-Pillar Empirical Problem Anchor + v3 Upgrades -->
+          <!-- Step 4: Compact Interactive x402 Payment-Binding & Keyless MCP Live Check -->
+          <section class="card" style="border-color:${step4Ok ? "var(--border-teal)" : "var(--border-hairline)"};">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Step 4 · Interactive x402 Payment-Binding &amp; Keyless <code>@quietmark/mcp</code> Check</h2>
+                <p class="card-desc">Verify x402 <code>scheme_exact_nearintents</code> RFC 8785 JCS HMAC binding + cross-resource &amp; concurrent-race defenses, and run a live read-only <code>@quietmark/mcp</code> BSC Mainnet query in 1 click without a wallet.</p>
+              </div>
+              <div class="btn-group">
+                <button type="button" class="btn btn--primary" id="j-btn-x402-mcp" ${state.x402McpRunning ? "disabled" : ""}>
+                  ${state.x402McpRunning ? "Running x402 + MCP…" : step4Ok ? "Re-Run x402 + MCP Check" : "Verify x402 + Live MCP (1 Click)"}
+                </button>
+                <span class="pill ${step4Ok ? "pill--teal" : state.x402McpError ? "pill--crimson" : state.x402McpRunning ? "pill--ice" : "pill--ice"}">${
+                  step4Ok
+                    ? "x402 + MCP VERIFIED"
+                    : state.x402McpError
+                      ? "ERROR"
+                      : state.x402McpRunning
+                        ? "RUNNING…"
+                        : "NO WALLET NEEDED"
+                }</span>
+              </div>
+            </div>
+
+            <div class="btn-group" style="margin-bottom:12px;">
+              <button type="button" class="btn ${state.x402McpTab === "all" ? "btn--active" : ""}" data-xm-tab="all">All (x402 + MCP)</button>
+              <button type="button" class="btn ${state.x402McpTab === "x402" ? "btn--active" : ""}" data-xm-tab="x402">x402 Payment-Binding</button>
+              <button type="button" class="btn ${state.x402McpTab === "mcp" ? "btn--active" : ""}" data-xm-tab="mcp">Keyless MCP Live Query</button>
+            </div>
+
+            ${
+              state.x402McpError
+                ? `<div class="alert-banner alert-banner--frozen" style="margin-bottom:12px;">${esc(state.x402McpError)}</div>`
+                : ""
+            }
+
+            ${
+              state.x402Report && state.mcpReport
+                ? `<div class="kv-grid" style="margin-bottom:12px;">
+                    ${
+                      state.x402McpTab === "all" || state.x402McpTab === "x402"
+                        ? `<div class="kv-item" style="border-color:var(--border-teal);">
+                            <div class="kv-k">x402 Payment-Binding (scheme_exact_nearintents)</div>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px;">
+                              <span class="pill ${state.x402Report.matchesMainnetBundleR ? "pill--teal" : "pill--crimson"}">R == Mainnet Leaf #17,394</span>
+                              <span class="pill ${state.x402Report.validTokenVerified ? "pill--teal" : "pill--crimson"}">JCS HMAC Valid</span>
+                              <span class="pill ${state.x402Report.crossResourceSubstitutionRejected ? "pill--teal" : "pill--crimson"}">Cross-Resource Blocked</span>
+                              <span class="pill ${state.x402Report.concurrentRaceAccepted === 1 ? "pill--teal" : "pill--crimson"}">5x Race: ${esc(state.x402Report.concurrentRaceAccepted)} OK / ${esc(state.x402Report.concurrentRaceRejected)} Blocked</span>
+                            </div>
+                            <div class="kv-v" style="font-size:0.78rem;">
+                              Reference: <code>${esc(shortHex(state.x402Report.confidentialTransferReference, 22, 10))}</code> · Token: <code>${esc(state.x402Report.operationTokenPrefix)}</code>
+                            </div>
+                          </div>`
+                        : ""
+                    }
+                    ${
+                      state.x402McpTab === "all" || state.x402McpTab === "mcp"
+                        ? `<div class="kv-item" style="border-color:var(--border-teal);">
+                            <div class="kv-k">Keyless @quietmark/mcp · quietmark_agent_reputation(#425331)</div>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px;">
+                              <span class="pill ${state.mcpReport.ok ? "pill--teal" : "pill--crimson"}">${state.mcpReport.ok ? "LIVE BSC MAINNET PASS" : "CHECK FAILED"}</span>
+                              <span class="pill ${state.mcpReport.keylessGuardBlockedPrivateKey ? "pill--teal" : "pill--crimson"}">privateKey Refused</span>
+                              <span class="pill pill--ice">RPC: ${esc(state.mcpReport.rpcHost)}</span>
+                            </div>
+                            <div class="kv-v" style="font-size:0.78rem;">
+                              <code>readOnlyHint=true</code> · C1 leaves: <code>${esc(String((state.mcpReport.structuredContent.c1 as { latestSize?: number })?.latestSize?.toLocaleString() ?? ""))}</code> · Payee #425331: <code>${esc(String((state.mcpReport.structuredContent.payee as { count?: number })?.count ?? 0))} rating · avg ${esc(String((state.mcpReport.structuredContent.payee as { avgRating?: string })?.avgRating ?? "—"))}/100 · ERC-8004 T1=[${esc(String((state.mcpReport.structuredContent.payee as { erc8004T1Count?: number })?.erc8004T1Count ?? 0))}, ${esc(String((state.mcpReport.structuredContent.payee as { erc8004T1Avg?: number })?.erc8004T1Avg ?? 0))}, 0]</code>
+                            </div>
+                          </div>`
+                        : ""
+                    }
+                  </div>
+                  <details class="audit-drawer">
+                    <summary>
+                      <span>Inspect Live x402 Challenge &amp; @quietmark/mcp JSON Output</span>
+                      <span class="pill pill--teal">Zero Private Keys</span>
+                    </summary>
+                    <div class="drawer-body">
+                      <div class="split-grid">
+                        ${
+                          state.x402McpTab === "all" || state.x402McpTab === "x402"
+                            ? `<pre class="terminal-block" style="max-height:240px;overflow:auto;"><code>${esc(JSON.stringify(state.x402Report.paymentRequiredChallenge, null, 2))}</code></pre>`
+                            : ""
+                        }
+                        ${
+                          state.x402McpTab === "all" || state.x402McpTab === "mcp"
+                            ? `<pre class="terminal-block" style="max-height:240px;overflow:auto;"><code>${esc(JSON.stringify(state.mcpReport.structuredContent, null, 2))}</code></pre>`
+                            : ""
+                        }
+                      </div>
+                    </div>
+                  </details>`
+                : `<div class="kv-grid">
+                    <div class="kv-item" style="border-color:var(--border-teal);">
+                      <div class="kv-k">x402 scheme_exact_nearintents Adapter (packages/x402-adapter)</div>
+                      <div class="kv-v" style="font-size:0.8rem;">Two-step <code>402 PAYMENT-REQUIRED</code> / <code>PAYMENT-SIGNATURE</code>, RFC 8785 JCS HMAC <code>operationToken</code>, cross-resource &amp; concurrent-race replay defenses, and <code>extra.quietmark</code> ERC-8004 Invoice bridge. Click <strong>Verify x402 + Live MCP</strong> above to test live in Web Crypto.</div>
+                    </div>
+                    <div class="kv-item" style="border-color:var(--border-teal);">
+                      <div class="kv-k">Keyless @quietmark/mcp Server (packages/mcp · 4 Read-Only Tools)</div>
+                      <div class="kv-v" style="font-size:0.8rem;">Zero-private-key MCP stdio server exposing <code>quietmark_agent_reputation</code>, <code>quietmark_verify_receipt</code>, <code>quietmark_tdx_status</code>, and <code>quietmark_build_x402_challenge</code>. Click above to run a live read-only BSC Mainnet lookup for Agent #425331.</div>
+                    </div>
+                  </div>`
+            }
+          </section>
+
+          <!-- Two-Pillar Empirical Problem Anchor -->
           <section class="card">
             <div class="card-head">
               <div>
-                <h2 class="card-title">Empirical Problem Anchor (arXiv:2606.26028 + Our BSC Baseline) &amp; v3 Protocol Stack</h2>
+                <h2 class="card-title">Empirical Problem Anchor (arXiv:2606.26028 + Our BSC Baseline)</h2>
                 <p class="card-desc">Why commercial ERC-8004 agents on BNB Chain need both Sybil-resistant payment backing and confidential settlement.</p>
               </div>
               <a class="pill pill--link" href="https://arxiv.org/abs/2606.26028" target="_blank" rel="noopener noreferrer">arXiv:2606.26028 ↗</a>
             </div>
-            <div class="split-grid" style="margin-bottom:12px;">
+            <div class="split-grid">
               ${EMPIRICAL_PROBLEM_PILLARS.map(
                 (p) => `
                 <div class="diff-box diff-box--public">
@@ -367,16 +511,6 @@ function bootstrapJudges(): void {
                   <div style="font-size:0.76rem;color:var(--ink-muted);">Source: ${esc(p.source)}</div>
                 </div>`,
               ).join("")}
-            </div>
-            <div class="kv-grid">
-              <div class="kv-item" style="border-color:var(--border-teal);">
-                <div class="kv-k">v3 · x402 scheme_exact_nearintents Adapter</div>
-                <div class="kv-v" style="font-size:0.8rem;">Implements the 2026-12-21 merged <code>x402-foundation/x402</code> NEAR Intents spec: two-step <code>402 PAYMENT-REQUIRED</code> / <code>PAYMENT-SIGNATURE</code>, RFC 8785 JCS HMAC <code>operationToken</code>, replay-safe consumption store, and <code>extra.quietmark</code> ERC-8004 Invoice bridge (<code>packages/x402-adapter</code>).</div>
-              </div>
-              <div class="kv-item" style="border-color:var(--border-teal);">
-                <div class="kv-k">v3 · Keyless @quietmark/mcp Server (4 Read-Only Tools)</div>
-                <div class="kv-v" style="font-size:0.8rem;">Zero-private-key MCP stdio server exposing <code>quietmark_agent_reputation</code>, <code>quietmark_verify_receipt</code> (offline <code>bb.js</code> UltraHonk + live BSC), <code>quietmark_tdx_status</code> (7/7 DCAP), and <code>quietmark_build_x402_challenge</code> (<code>packages/mcp</code>).</div>
-              </div>
             </div>
           </section>
 
@@ -427,6 +561,16 @@ function bootstrapJudges(): void {
     `;
 
     root!.querySelector("#j-btn-run")?.addEventListener("click", () => void runFullAudit());
+    root!.querySelector("#j-btn-x402-mcp")?.addEventListener("click", () => void runX402AndMcpCheck());
+    root!.querySelectorAll<HTMLButtonElement>("[data-xm-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const next = btn.dataset.xmTab;
+        if (next === "all" || next === "x402" || next === "mcp") {
+          state.x402McpTab = next;
+          paint();
+        }
+      });
+    });
     const copyLive = root!.querySelector<HTMLButtonElement>("#j-copy-live");
     copyLive?.addEventListener("click", async () => {
       try {

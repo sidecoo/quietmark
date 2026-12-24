@@ -32,6 +32,7 @@ import {
   type RelayerAttestationData,
   type RelayerRatingItem,
 } from "../src/views/explorer-view.ts";
+import { canonicalizeJcsBrowser, runBrowserX402BindingCheck } from "../src/x402-mcp-browser.ts";
 
 const REPO_ROOT = resolve(__dirname, "../../..");
 
@@ -373,5 +374,22 @@ describe("Web Console Cryptography, Security & Data Integrity", () => {
     expect(llmsTxt).toContain("@quietmark/mcp");
     expect(llmsTxt).toContain("Sourcify verified (match)");
     expect(llmsTxt).not.toContain("Exact Match");
+  });
+
+  it("verifies x402 payment-binding, cross-resource rejection, and concurrent race in browser Web Crypto and renders Mainnet live note", async () => {
+    expect(canonicalizeJcsBrowser({ b: 2, a: { d: 4, c: 3 } })).toBe('{"a":{"c":3,"d":4},"b":2}');
+
+    const report = await runBrowserX402BindingCheck();
+    expect(report.ok).toBe(true);
+    expect(report.matchesMainnetBundleR).toBe(true);
+    expect(report.validTokenVerified).toBe(true);
+    expect(report.crossResourceSubstitutionRejected).toBe(true);
+    expect(report.concurrentRaceAccepted).toBe(1);
+    expect(report.concurrentRaceRejected).toBe(report.concurrentRaceTotal - 1);
+
+    const liveNote = renderLiveNoteHtml("", null);
+    expect(liveNote).toContain("Live BSC Mainnet (Chain 56)");
+    expect(liveNote).not.toContain("Testnet (Chain 97)");
+    expect(liveNote).toContain(LIVE_CHAIN56_DEPLOYMENT.contracts[0].address);
   });
 });

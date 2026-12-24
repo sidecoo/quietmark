@@ -5,10 +5,10 @@ import {
 } from "../crypto-browser.ts";
 import {
   CAPTURED_NOTARY_SNAPSHOT,
-  E2E_REPLAY_RUN,
   LIVE_CHAIN56_DEPLOYMENT,
   LIVE_HEAD_17076,
   LOG_CLOCK_SAMPLE_HEADS,
+  MAINNET_CHAIN56_BUNDLE,
 } from "../data/protocol-data.ts";
 import {
   fetchLiveOnChainPassport,
@@ -187,7 +187,7 @@ export function renderRatingsPanelHtml(
   const activePayee =
     selectedPayeeId && grouped.has(selectedPayeeId)
       ? selectedPayeeId
-      : (payees[0] ?? E2E_REPLAY_RUN.agents.payeeB.agentId);
+      : (payees[0] ?? LIVE_CHAIN56_DEPLOYMENT.liveE2E.payeeAgentId);
   const ratings = grouped.get(activePayee) ?? [];
 
   const tierCounts = [0, 0, 0, 0, 0];
@@ -798,15 +798,15 @@ export function renderExplorerView(container: HTMLElement): {
     const ratings: readonly RelayerRatingItem[] = liveData?.ratings?.ratings ?? [
       {
         ratingId: 0,
-        a: E2E_REPLAY_RUN.agents.payerA.agentId,
-        b: E2E_REPLAY_RUN.agents.payeeB.agentId,
-        tier: E2E_REPLAY_RUN.payment.tier,
-        rating: E2E_REPLAY_RUN.payment.rating,
-        leafIndex: E2E_REPLAY_RUN.onChainResult.leafIndex,
-        headIndex: E2E_REPLAY_RUN.onChainResult.headIndex,
-        nullifier: E2E_REPLAY_RUN.onChainResult.nullifier,
-        mirrored: E2E_REPLAY_RUN.onChainResult.mirrored,
-        source: "e2e-replay",
+        a: LIVE_CHAIN56_DEPLOYMENT.liveE2E.payerAgentId,
+        b: LIVE_CHAIN56_DEPLOYMENT.liveE2E.payeeAgentId,
+        tier: LIVE_CHAIN56_DEPLOYMENT.liveE2E.tier,
+        rating: LIVE_CHAIN56_DEPLOYMENT.liveE2E.rating,
+        leafIndex: LIVE_CHAIN56_DEPLOYMENT.liveE2E.leafIndex,
+        headIndex: LIVE_CHAIN56_DEPLOYMENT.liveE2E.headIndex,
+        nullifier: MAINNET_CHAIN56_BUNDLE.rating.nullifier,
+        mirrored: true,
+        source: "bsc-mainnet-snapshot",
       },
     ];
 

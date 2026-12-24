@@ -54,16 +54,16 @@ Note: contracts/foundry.toml sets `bytecode_hash = "none"`, so Sourcify reports 
 - C2 HonkVerifier: 0x8fEBeAB13E3B26b70cD12CbB59bcD29D6648Be5a
 - C3 QuietmarkRatings: 0x16d5d261e5A3901f0A58479497eE2380536712dF
 
-## v3 Protocol & Verification Upgrades
+## Protocol & Verification Stack
 1. `@quietmark/x402-adapter` — x402 v2 `scheme_exact_nearintents` Adapter (`packages/x402-adapter`):
    - Implements x402-foundation/x402 `specs/schemes/exact/scheme_exact_nearintents.md` (merged 2026-12-21).
-   - Two-step 402 flow (`PAYMENT-REQUIRED` unquoted -> `PAYMENT-SIGNATURE {type:"quote", refundTo}` -> quoted 402 -> transfer payload -> `PAYMENT-RESPONSE`), RFC 8785 JCS HMAC-SHA256 `operationToken`, replay-safe consumption keys, and `extra.quietmark` confidential-receipt + ERC-8004 reputation bridge.
+   - Two-step 402 flow (`PAYMENT-REQUIRED` unquoted -> `PAYMENT-SIGNATURE {type:"quote", refundTo}` -> quoted 402 -> transfer payload -> `PAYMENT-RESPONSE`), RFC 8785 JCS HMAC-SHA256 `operationToken`, replay-safe consumption keys (tested against cross-resource receipt substitution and concurrent double-settlement races), and `extra.quietmark` confidential-receipt + ERC-8004 reputation bridge.
 2. `@quietmark/mcp` — Keyless Read-Only MCP Server (`packages/mcp`):
    - Strictly keyless (never accepts or stores private keys or mnemonics; zero on-chain writes).
    - Tools: `quietmark_agent_reputation`, `quietmark_verify_receipt`, `quietmark_tdx_status`, `quietmark_build_x402_challenge`.
 3. Pure-JS Intel TDX DCAP Hardware Verification (`@phala/dcap-qvl@0.7.5`, zero WASM):
    - Verifies Intel Production Root CA -> PCK cert chain -> CRLs -> QE Report -> ECDSA-P256 TDX v4/v5 quote signature -> live Platform & TDX Module TCB status (evaluated live against Intel/Phala PCCS; Revoked & debug rejected) in both strict-CSP browsers (`Browser 6/7`) and single-file CLI (`CLI 7/7`, adding live TLS SPKI SHA-256).
-4. 30-Second Wallet-Free Judge Dashboard (`/judges.html`) & Machine Audit Index (`/llms.txt`).
+4. Auto-Verified Mainnet First Screen (`/`), 30-Second Wallet-Free Judge Dashboard with 1-Click x402 + MCP Live Check (`/judges.html`), Full-Repo CI (`.github/workflows/ci.yml`), and Machine Audit Index (`/llms.txt`).
 
 ## Single-Command Independent Verification
 - Live BSC Mainnet + Live NEAR Intel TDX 7/7 DCAP (zero npm install):
