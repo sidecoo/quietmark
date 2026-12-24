@@ -143,7 +143,7 @@ function bootstrap() {
           ·
           <a href="./llms.txt" target="_blank" rel="noopener noreferrer">/llms.txt</a>
           ·
-          <a href="https://youtu.be/KIcGVDwCXew" target="_blank" rel="noopener noreferrer">Demo Video</a>
+          <a href="https://youtu.be/4C746y_iOOA" target="_blank" rel="noopener noreferrer">Demo Video</a>
           ·
           <a href="https://github.com/sidecoo/quietmark/blob/main/THREAT-MODEL.md" target="_blank" rel="noopener noreferrer">Threat Model</a>
           ·

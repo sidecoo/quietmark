@@ -7,7 +7,7 @@
 - 30-Second Wallet-Free Judge Dashboard: https://quietmark.sidecoo.com/judges.html
 - Standalone Offline Verifier (zero CDN, embedded Chain-56 bundle): https://quietmark.sidecoo.com/verify.html
 - Public Repository: https://github.com/sidecoo/quietmark
-- Demo Video: https://youtu.be/KIcGVDwCXew
+- Demo Video: https://youtu.be/4C746y_iOOA
 - License: MIT
 
 ## Track & Positioning

@@ -6,7 +6,7 @@
 - **Live Web Console:** [https://quietmark.sidecoo.com](https://quietmark.sidecoo.com) · **30-Second Wallet-Free Judge Dashboard:** [https://quietmark.sidecoo.com/judges.html](https://quietmark.sidecoo.com/judges.html) · **Standalone Offline Verifier:** [https://quietmark.sidecoo.com/verify.html](https://quietmark.sidecoo.com/verify.html) · **Machine Audit Index:** [`/llms.txt`](https://quietmark.sidecoo.com/llms.txt)
 - **Public Repository:** [https://github.com/sidecoo/quietmark](https://github.com/sidecoo/quietmark)
 - **BSC Mainnet End-to-End Rating Tx:** [`0x76bfa242…7e9c`](https://bscscan.com/tx/0x76bfa242f20f3fee432f2ce774341143f4bfbdf924aefd575b8d752b3aec7e9c) *(Chain 56, Block `140,276,756`, `mirrored = true` into official ERC-8004 `ReputationRegistry`)*
-- **Demo Video:** [https://youtu.be/KIcGVDwCXew](https://youtu.be/KIcGVDwCXew) *(synthesized English voiceover)*
+- **Demo Video:** [https://youtu.be/4C746y_iOOA](https://youtu.be/4C746y_iOOA) *(1:50 · English narration via text-to-speech)*
 - **License:** MIT ([`LICENSE`](LICENSE))
 - **Environment Labels:** **live mainnet** (BSC Chain 56 contracts 3/3 Sourcify verified (`match`), official ERC-8004 v2.0.0 mirror, production NEAR Intents Confidential Balances & Intel TDX `/tee/*` verified via `@phala/dcap-qvl`), **testnet** (archived Chain 97 deployment & leaf `#17,202` proof), **simulated** (byte-identical mock log in local E2E & CI), **self-operated** (head relayer & static web console).
 
